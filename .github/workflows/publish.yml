@@ -1,0 +1,75 @@
+name: Publicar actualizaciones QuantumBSD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quantumbsd-desktop-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Preparar versión
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --quiet --branch main https://github.com/Interactiveproyects/quantumbsd-updates.git .publish-catalog
+          python3 packaging/release.py plan .publish-catalog >> "$GITHUB_OUTPUT"
+      - name: Preparar clave de firma
+        if: steps.version.outputs.publish == 'true'
+        shell: bash
+        env:
+          SIGNING_KEY: ${{ secrets.QBSD_REPOSITORY_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$SIGNING_KEY"
+          umask 077
+          mkdir .publish-private
+          printf '%s\n' "$SIGNING_KEY" > .publish-private/repository.pem
+          openssl pkey -in .publish-private/repository.pem -pubout | cmp - .publish-catalog/keys/repository.pub
+      - name: Compilar y verificar en FreeBSD
+        if: steps.version.outputs.publish == 'true'
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915
+        env:
+          QBSD_VERSION: ${{ steps.version.outputs.version }}
+        with:
+          release: "15.1"
+          arch: x86-64
+          sync: rsync
+          disable-cache: true
+          envs: QBSD_VERSION
+          prepare: |
+            env ASSUME_ALWAYS_YES=yes pkg install -y python312
+          run: |
+            set -eu
+            trap 'unlink .publish-private/repository.pem 2>/dev/null || true' EXIT
+            python3.12 packaging/build.py "$QBSD_VERSION" .publish-private/repository.pem .publish-output
+            sh packaging/verify-release.sh .publish-output/repository .publish-catalog/keys/repository.pub "$QBSD_VERSION"
+      - name: Eliminar clave de trabajo
+        if: always()
+        shell: bash
+        run: |
+          if test -f .publish-private/repository.pem; then unlink .publish-private/repository.pem; fi
+      - name: Publicar catálogo firmado
+        if: steps.version.outputs.publish == 'true'
+        env:
+          DEPLOY_KEY: ${{ secrets.QBSD_CATALOG_DEPLOY_KEY }}
+          QBSD_VERSION: ${{ steps.version.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 packaging/release.py publish .publish-catalog .publish-output/repository "$QBSD_VERSION"
