@@ -48,7 +48,6 @@ jobs:
           QBSD_VERSION: ${{ steps.version.outputs.version }}
         with:
           release: "15.1"
-          arch: x86-64
           sync: rsync
           disable-cache: true
           envs: QBSD_VERSION
