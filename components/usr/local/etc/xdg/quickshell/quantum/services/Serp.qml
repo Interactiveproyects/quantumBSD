@@ -49,7 +49,18 @@ Singleton {
         if (id === Settings.ui.shell) return;
         const a = Settings.appearance;
         // todo en una sola escritura: dos seguidas se pisaban al recargar el archivo
-        if (id === "serpantium" || id === "nimbus") {
+        if (id === "materium") {
+            Settings.ui.before = { wallpaper: a.wallpaper, accent: a.accent, dynamicColors: a.dynamicColors, mode: a.mode };
+            const look = keepLook ? {} : { mode: "dark", dynamicColors: false, accent: "#9FE0CC", blur: true, panelOpacity: 0.78 };
+            if (!keepWallpaper) look.wallpaper = Settings.cordilleraWallpaper;
+            Settings.setMany({ appearance: look, layout: { launcher: "quantum" },
+                               ui: { shell: id, style: "materium" } });
+        } else if (Settings.ui.shell === "materium") {
+            const b = Settings.ui.before ?? {};
+            const look = { accent: b.accent ?? Settings.defaults.appearance.accent, mode: b.mode ?? "dark", dynamicColors: b.dynamicColors ?? false };
+            if (a.wallpaper === Settings.cordilleraWallpaper) look.wallpaper = b.wallpaper ?? Settings.defaultWallpaper;
+            Settings.setMany({ appearance: look, ui: { shell: id, style: "custom" } });
+        } else if (id === "serpantium" || id === "nimbus") {
             // lo de antes se guarda solo al salir de Caelestial (entre Serpantium y Nimbus se conserva)
             if (Settings.ui.shell !== "serpantium" && Settings.ui.shell !== "nimbus")
                 Settings.ui.before = { wallpaper: a.wallpaper, accent: a.accent, dynamicColors: a.dynamicColors, mode: a.mode };

@@ -1,0 +1,19 @@
+{
+  "name": "Materium",
+  "description": "Cordillera, reloj en profundidad, cristal verde y tarjetas de clima, música y recursos",
+  "settings": {
+    "ui": { "shell": "materium" },
+    "appearance": {
+      "mode": "dark",
+      "accent": "#9FE0CC",
+      "dynamicColors": false,
+      "panelOpacity": 0.78,
+      "blur": true,
+      "glassTint": "#31594d",
+      "glass": { "bar": true, "dock": true, "panels": true }
+    },
+    "layout": { "style": "split", "launcher": "quantum", "topBar": { "floating": true, "island": true } },
+    "dock": { "showWeather": true, "shape": "pill", "floating": true },
+    "materium": { "homeCenter": true, "weather": true, "media": true, "resources": true, "depth": true }
+  }
+}

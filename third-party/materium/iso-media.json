@@ -1,0 +1,17 @@
+{
+  "usr/local/share/quantum/animations/bienvenida.MP4": {
+    "source": "bienvenida.MP4",
+    "sha256": "f43dbd9f39fc616a04ba4bf3217e780d3baa35dd2f57971f138aed6df073ea72",
+    "size": 30863912
+  },
+  "usr/local/share/quantum/animations/instalando-actualizando.MP4": {
+    "source": "instalando-actualizando.MP4",
+    "sha256": "6ba80c6f50b763d4630b7a41eecc1dd2d6d7978a025ba7951a3e0643954b23c5",
+    "size": 18494460
+  },
+  "usr/local/share/backgrounds/quantum/animados/materium-yami.mp4": {
+    "source": "yami-luminas-1440p.mp4",
+    "sha256": "0f4ea42db825167ee5c046040e0c0391269519c3fc55739e9a1f8de55ab97f82",
+    "size": 18776736
+  }
+}

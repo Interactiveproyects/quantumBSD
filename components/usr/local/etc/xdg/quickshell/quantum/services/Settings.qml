@@ -11,6 +11,10 @@ Singleton {
 
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quantum/settings.json"
 
+    property alias materium: adapter.materium
+    readonly property string cordilleraWallpaper: Quickshell.shellDir + "/assets/materium/cordillera.jpg"
+    readonly property var materiumDefaults: ({homeCenter: true, clock: true, date: true, clockGlass: false, clockScale: 1.0, weather: true, media: true, resources: true, battery: true, blur: 0.78, depth: true, foreground: "", extraCards: true, clockBlur: 0.64, sharedFeatures: false})
+
     property alias appearance: adapter.appearance
     property alias windows: adapter.windows
     property alias keyboard: adapter.keyboard
@@ -148,6 +152,7 @@ Singleton {
         for (const sec of visualSections)
             out[sec] = _read(adapter[sec], defaults[sec]);
         out.appearance.wallpaper = adapter.appearance.wallpaper;
+        out.materium = _read(adapter.materium, materiumDefaults);
         out.ui = { style: adapter.ui.style };
         return out;
     }
@@ -230,7 +235,9 @@ Singleton {
     // salvo que el estilo traiga uno.
     function applyStyle(id: string, values: var): void {
         const v = _deepMerge(defaults, values || {});
-        v.ui = { style: id };
+        v.ui = Object.assign({}, v.ui || {}, { style: id });
+        if (id === "materium") v.appearance.wallpaper = root.cordilleraWallpaper;
+        if (id !== "materium" && adapter.ui.shell === "materium" && !v.ui.shell) v.ui.shell = "caelestial";
         setMany(v);
     }
 
@@ -238,6 +245,7 @@ Singleton {
     function resetAll(): void {
         const v = _deepMerge(defaults, { appearance: { wallpaper: root.defaultWallpaper } });
         v.ui = { style: "quantum" };
+        if (adapter.ui.shell === "materium") v.ui.shell = "caelestial";
         setMany(v);
     }
 
@@ -440,6 +448,24 @@ Singleton {
                 property bool startup: true
                 property real volume: 0.6
             }
+            property JsonObject materium: JsonObject {
+                property bool homeCenter: root.materiumDefaults.homeCenter
+                property bool clock: root.materiumDefaults.clock
+                property bool date: root.materiumDefaults.date
+                property bool clockGlass: root.materiumDefaults.clockGlass
+                property real clockScale: root.materiumDefaults.clockScale
+                property bool weather: root.materiumDefaults.weather
+                property bool media: root.materiumDefaults.media
+                property bool resources: root.materiumDefaults.resources
+                property bool battery: root.materiumDefaults.battery
+                property real blur: root.materiumDefaults.blur
+                property bool depth: root.materiumDefaults.depth
+                property string foreground: root.materiumDefaults.foreground
+                property bool extraCards: root.materiumDefaults.extraCards
+                property real clockBlur: root.materiumDefaults.clockBlur
+                property bool sharedFeatures: root.materiumDefaults.sharedFeatures
+            }
+
             property JsonObject ui: JsonObject {
                 property bool welcomed: false            // ya pasó por la bienvenida del primer inicio
                 property string profile: ""            // perfil: work | gaming | full ("" = full)

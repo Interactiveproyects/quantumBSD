@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Clima
+Name[en]=Weather
+Comment=Pronóstico por hora y para los próximos días
+Comment[en]=Hourly and daily weather forecast
+Exec=/usr/local/bin/quantum-clima
+Icon=weather-overcast
+Terminal=false
+Categories=Utility;
+Keywords=Tiempo;Pronóstico;Weather;

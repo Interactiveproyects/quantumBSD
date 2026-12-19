@@ -22,6 +22,7 @@ import "modules/lock"
 import "modules/serpantium"
 import "modules/desktop"
 import "modules/nimbus"
+import "modules/materium"
 import "modules/updates"
 import "modules/editmode"
 
@@ -37,6 +38,7 @@ Scope {
     LazyLoader { active: Parts.top === "caelestial"; Scope { Bar {} DashboardZone {} } }
     // Nimbus: píldoras arriba (la del centro se vuelve el panel)
     LazyLoader { active: Parts.top === "nimbus"; NimbusBar {} }
+    LazyLoader { active: Parts.top === "materium"; Scope { MateriumBar {} DashboardZone {} } }
     LazyLoader { active: Parts.top === "serpantium"; Scope { SerpBar {} SerpPanels {} SerpLauncher {} } }
     // abajo: el dock de Quantum (con los colores del estilo de arriba)
     LazyLoader { active: Parts.dock === "quantum"; Dock {} }

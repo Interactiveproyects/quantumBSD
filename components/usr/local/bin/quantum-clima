@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/local/bin/python3.12 /usr/local/etc/xdg/quickshell/quantum/modules/materium/clima/clima.py "$@"

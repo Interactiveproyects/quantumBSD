@@ -1,0 +1,71 @@
+#!/usr/local/bin/python3.12
+"""Show the installed system's welcome once; keep its audio after 35 seconds."""
+import fcntl
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+
+MEDIA = "/usr/local/libexec/quantum-bsd/install-media"
+STATE = Path.home() / ".config/quantum/first-start-video.pending"
+
+
+def reveal():
+    print("revealed", flush=True)
+
+
+def main():
+    if not STATE.is_file() or Path("/etc/quantumbsd-live").exists():
+        reveal()
+        return 0
+    with STATE.open("r") as marker:
+        try:
+            fcntl.flock(marker, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            reveal()
+            return 0
+        if not STATE.exists():
+            reveal()
+            return 0
+        children = []
+        try:
+            # Separate video and audio lifetimes so the desktop is usable at 0:35.
+            video = subprocess.Popen([MEDIA, "welcome-video"], stdout=subprocess.DEVNULL)
+            children.append(video)
+            audio = subprocess.Popen([MEDIA, "welcome-audio"], stdout=subprocess.DEVNULL)
+            children.append(audio)
+            try:
+                status = video.wait(timeout=45)
+            except subprocess.TimeoutExpired:
+                video.terminate()
+                status = video.wait(timeout=5)
+            if status == 0:
+                STATE.unlink(missing_ok=True)
+            reveal()
+            try:
+                audio.wait(timeout=35)
+            except subprocess.TimeoutExpired:
+                audio.terminate()
+            return 0
+        except (OSError, subprocess.SubprocessError) as error:
+            print(error, file=sys.stderr)
+            reveal()
+            return 1
+        finally:
+            for child in children:
+                if child.poll() is None:
+                    child.terminate()
+                    try:
+                        child.wait(timeout=3)
+                    except subprocess.TimeoutExpired:
+                        child.kill()
+                        child.wait()
+
+
+if __name__ == "__main__":
+    def stop(_sig, _frame):
+        raise SystemExit(0)
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    sys.exit(main())

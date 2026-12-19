@@ -140,13 +140,57 @@ ColumnLayout {
             ? I18n.t("Nimbus: píldoras flotantes y un panel que se estira como una gota, con tu día, tu PC y tu música.")
             : Settings.ui.shell === "aurora"
             ? I18n.t("Aurora: barra de menú arriba, dock de cristal, Launchpad, Spotlight y widgets. Basado en MacShell de 0-ss, adaptado por Interactive proyects.")
+            : Settings.ui.shell === "materium"
+            ? I18n.t("Materium: paisaje en profundidad, cristales verdes, reloj y tarjetas de clima, música y recursos.")
             : I18n.t("Caelestial: barra arriba, dock y paneles de vidrio. Inspirado en Caelestia Shell, pero más liviano.")
         icon: "dashboard"
         Segmented {
-            options: [{ v: "caelestial", t: I18n.t("Caelestial"), i: "blur_on" }, { v: "serpantium", t: I18n.t("Serpantium"), i: "terminal" }, { v: "nimbus", t: I18n.t("Nimbus"), i: "cloud" }, { v: "aurora", t: I18n.t("Aurora"), i: "wb_twilight" }]
+            options: [{ v: "caelestial", t: I18n.t("Caelestial"), i: "blur_on" }, { v: "serpantium", t: I18n.t("Serpantium"), i: "terminal" }, { v: "nimbus", t: I18n.t("Nimbus"), i: "cloud" }, { v: "aurora", t: I18n.t("Aurora"), i: "wb_twilight" }, { v: "materium", t: "Materium", i: "landscape" }]
             value: Settings.ui.shell
             onPicked: v => Serp.choose(v, false, false)
         }
+    }
+
+    Group {
+        visible: Parts.shell === "materium" || Settings.materium.sharedFeatures
+        title: "Materium"
+        icon: "landscape"
+        Repeater {
+            model: [{ key: "homeCenter", title: "Centro del escritorio" },
+                    { key: "clock", title: "Reloj" }, { key: "date", title: "Fecha" },
+                    { key: "clockGlass", title: "Vidrio detrás del reloj" },
+                    { key: "depth", title: "Profundidad del paisaje" },
+                    { key: "weather", title: "Clima" }, { key: "media", title: "Música" },
+                    { key: "resources", title: "CPU y memoria" }, { key: "battery", title: "Batería" },
+                    { key: "extraCards", title: "Tarjetas junto con los widgets existentes" },
+                    { key: "sharedFeatures", title: "Usar el centro en otros estilos" }]
+            OptionRow {
+                id: option
+                required property var modelData
+                title: I18n.t(modelData.title)
+                Toggle { checked: Settings.materium[option.modelData.key]; onToggled: c => Settings.set("materium", option.modelData.key, c) }
+            }
+        }
+        OptionRow {
+            title: I18n.t("Tamaño del reloj")
+            Slider {
+                from: 0.65; to: 1.35; step: 0.05
+                value: Settings.materium.clockScale
+                text: Math.round(_shown * 100) + " %"
+                onMoved: v => Settings.set("materium", "clockScale", v)
+            }
+        }
+        OptionRow {
+            title: I18n.t("Intensidad del vidrio")
+            Slider {
+                from: 0; to: 1; step: 0.05
+                value: Settings.materium.blur
+                text: Math.round(_shown * 100) + " %"
+                onMoved: v => Settings.set("materium", "blur", v)
+            }
+        }
+        PillButton { text: I18n.t("Abrir Clima"); icon: "partly_cloudy_day"; onClicked: Weather.openApp() }
+        PillButton { text: I18n.t("Fondo Cordillera"); icon: "landscape"; onClicked: Settings.set("appearance", "wallpaper", Settings.cordilleraWallpaper) }
     }
 
     // ------------------------------------------------------- mezclar partes de estilos
@@ -160,7 +204,7 @@ ColumnLayout {
             Repeater {
                 model: [
                     { key: "mixTop", t: I18n.t("Barra de arriba"), opts: [{ v: "", t: I18n.t("Según el estilo") }, { v: "caelestial", t: I18n.t("Caelestial") }, { v: "serpantium", t: I18n.t("Serpantium") },
-                                                                     { v: "nimbus", t: I18n.t("Nimbus") }, { v: "aurora", t: I18n.t("Aurora") }, { v: "none", t: I18n.t("Ninguna") }] },
+                                                                     { v: "nimbus", t: I18n.t("Nimbus") }, { v: "aurora", t: I18n.t("Aurora") }, { v: "materium", t: "Materium" }, { v: "none", t: I18n.t("Ninguna") }] },
                     { key: "mixDock", t: I18n.t("Abajo"), opts: [{ v: "", t: I18n.t("Según el estilo") }, { v: "quantum", t: I18n.t("Dock de Quantum") }, { v: "aurora", t: I18n.t("Dock de Aurora") },
                                                             { v: "none", t: I18n.t("Nada") }] },
                     { key: "mixDesk", t: I18n.t("Íconos del escritorio"), opts: [{ v: "", t: I18n.t("Según el estilo") }, { v: "quantum", t: I18n.t("De Quantum") }, { v: "aurora", t: I18n.t("De Aurora") }] }

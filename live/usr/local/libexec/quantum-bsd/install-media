@@ -1,0 +1,24 @@
+#!/bin/sh
+# Render the original clips on the logged-in user's display, with sound.
+set -eu
+media=/usr/local/share/quantum/animations
+vo=gpu,wlshm
+if [ "${QUANTUM_GRAPHICS_MODE:-}" = pixman ] || [ "${QUANTUM_SOFTWARE_GL:-}" = 1 ]; then
+    vo=wlshm
+fi
+case "${1:-}" in
+    install)
+        exec /usr/local/bin/mpv --no-config --fullscreen --no-border --no-osc \
+            --input-default-bindings=no --input-vo-keyboard=no --cursor-autohide=always \
+            --vo="$vo" --wayland-app-id=quantum-install-media --title="QuantumBSD · Instalando" --loop-file=inf -- "$media/instalando-actualizando.MP4"
+        ;;
+    welcome-video)
+        exec /usr/local/bin/mpv --no-config --fullscreen --no-border --no-osc \
+            --input-default-bindings=no --input-vo-keyboard=no --cursor-autohide=always \
+            --vo="$vo" --wayland-app-id=quantum-welcome-media --title="QuantumBSD · Bienvenida" --no-audio --end=35 -- "$media/bienvenida.MP4"
+        ;;
+    welcome-audio)
+        exec /usr/local/bin/mpv --no-config --no-video --no-terminal -- "$media/bienvenida.MP4"
+        ;;
+    *) exit 2 ;;
+esac

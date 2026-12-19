@@ -42,6 +42,8 @@ Singleton {
     readonly property color errorFg: col("on_error", "#690005")
 
     // Degradado de la marca (celeste → índigo → violeta)
+    readonly property color materiumChrome: dark ? "#192e2a" : "#daefe6"
+    readonly property color materiumInk: dark ? "#ade6cc" : "#26634d"
     readonly property color brandCyan: "#4FD8FF"
     readonly property color brandIndigo: "#6A5CFF"
     readonly property color brandViolet: "#B14DFF"

@@ -164,6 +164,7 @@ Singleton {
 
     IpcHandler {
         target: "shell"
+        function climate(): void { Weather.openApp(); }
 
         function launcher(): void { root.toggleLauncher(false); }
         function clipboard(): void { root.toggleLauncher(true); }
