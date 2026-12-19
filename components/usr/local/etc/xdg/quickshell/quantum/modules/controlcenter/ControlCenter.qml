@@ -6,6 +6,7 @@ import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
 import qs.services
 import qs.components
+import "../materium" as Materium
 import "../notifications"
 
 // Centro de control: ajustes rápidos, volumen, brillo, música y notificaciones.
@@ -49,6 +50,14 @@ PanelWindow {
 
     Card {
         id: panel
+        color: Parts.shell === "materium" && Settings.materium.inirLayout ? "transparent" : Theme.alpha(Theme.panelBase, Theme.glassOpacity("panels"))
+        Materium.PanelGlass {
+            anchors.fill: parent
+            visible: Parts.shell === "materium" && Settings.materium.inirLayout
+            position: Qt.point(panel.x, panel.y)
+            screenSize: Qt.size(win.width, win.height)
+            radius: panel.radius
+        }
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.topMargin: 6
@@ -421,6 +430,43 @@ PanelWindow {
                             Layout.alignment: Qt.AlignHCenter
                             text: I18n.t("Todo al día")
                             color: Theme.fgMuted
+                        }
+                    }
+                }
+                Loader {
+                    Layout.fillWidth: true
+                    active: win.open && !win.wifiPage && !win.optimizerPage
+                        && Parts.shell === "materium" && Settings.materium.inirLayout && Settings.materium.resources
+                    visible: active
+                    sourceComponent: ColumnLayout {
+                        spacing: 7
+                        Component.onCompleted: SysInfo.users++
+                        Component.onDestruction: SysInfo.users--
+                        Txt { text: I18n.t("Monitor del sistema"); font.weight: Font.Bold; font.pixelSize: Theme.textLarge }
+                        Repeater {
+                            model: [{ label: "CPU", icon: "developer_board", value: SysInfo.cpu },
+                                    { label: "RAM", icon: "memory", value: SysInfo.ram },
+                                    { label: I18n.t("Disco"), icon: "storage", value: SysInfo.disk }]
+                            ColumnLayout {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Icon { text: modelData.icon; size: 17; color: Theme.materiumInk }
+                                    Txt { Layout.fillWidth: true; text: modelData.label }
+                                    Txt { text: Math.round(modelData.value * 100) + "%"; color: Theme.materiumInk }
+                                }
+                                Rectangle {
+                                    Layout.fillWidth: true; implicitHeight: 5; radius: 3
+                                    color: Theme.alpha(Theme.materiumInk, .13)
+                                    Rectangle {
+                                        width: parent.width * Math.max(0, Math.min(1, modelData.value))
+                                        height: parent.height; radius: parent.radius
+                                        color: Theme.materiumInk
+                                        Behavior on width { NumberAnimation { duration: 250 } }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

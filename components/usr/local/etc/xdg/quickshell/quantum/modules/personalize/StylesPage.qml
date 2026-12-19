@@ -141,7 +141,7 @@ ColumnLayout {
             : Settings.ui.shell === "aurora"
             ? I18n.t("Aurora: barra de menú arriba, dock de cristal, Launchpad, Spotlight y widgets. Basado en MacShell de 0-ss, adaptado por Interactive proyects.")
             : Settings.ui.shell === "materium"
-            ? I18n.t("Materium: paisaje en profundidad, cristales verdes, reloj y tarjetas de clima, música y recursos.")
+            ? I18n.t("Materium: interfaz iNiR, paneles de vidrio, reproductor, reloj y monitor de recursos.")
             : I18n.t("Caelestial: barra arriba, dock y paneles de vidrio. Inspirado en Caelestia Shell, pero más liviano.")
         icon: "dashboard"
         Segmented {
@@ -156,7 +156,7 @@ ColumnLayout {
         title: "Materium"
         icon: "landscape"
         Repeater {
-            model: [{ key: "homeCenter", title: "Centro del escritorio" },
+            model: [{ key: "inirLayout", title: "Interfaz iNiR" }, { key: "homeCenter", title: "Centro del escritorio" },
                     { key: "clock", title: "Reloj" }, { key: "date", title: "Fecha" },
                     { key: "clockGlass", title: "Vidrio detrás del reloj" },
                     { key: "depth", title: "Profundidad del paisaje" },
@@ -191,6 +191,16 @@ ColumnLayout {
         }
         PillButton { text: I18n.t("Abrir Clima"); icon: "partly_cloudy_day"; onClicked: Weather.openApp() }
         PillButton { text: I18n.t("Fondo Cordillera"); icon: "landscape"; onClicked: Settings.set("appearance", "wallpaper", Settings.cordilleraWallpaper) }
+        PillButton { text: I18n.t("Fondo Yami"); icon: "movie"; onClicked: Settings.set("appearance", "wallpaper", Settings.materiumYami) }
+        PillButton {
+            text: I18n.t("Aplicar interfaz iNiR")
+            icon: "dashboard_customize"
+            onClicked: Settings.setMany({
+                ui: { shell: "materium", style: "materium", mixTop: "", mixDock: "", mixDesk: "", mixCc: "", mixLauncher: "" },
+                layout: { style: "split", launcher: "quantum" },
+                materium: { inirLayout: true }
+            })
+        }
     }
 
     // ------------------------------------------------------- mezclar partes de estilos

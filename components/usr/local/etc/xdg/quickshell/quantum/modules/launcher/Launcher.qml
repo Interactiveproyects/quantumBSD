@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.services
 import qs.components
+import "../materium" as Materium
 
 // Menú de apps (Super) y historial del portapapeles (Super + V).
 // Seis estilos (Personalizar → Barra de tareas → Menú de apps):
@@ -127,7 +128,14 @@ PanelWindow {
         x: box.x; y: box.y; width: box.width; height: box.height
         Behavior on height { enabled: win.style === "spotlight"; NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
         radius: win.metro || win.style === "full" ? 0 : Theme.radiusLarge
-        color: win.metro ? "#141618" : win.style === "full" ? "transparent" : Theme.alpha(Theme.panelBase, 0.94)
+        color: win.metro ? "#141618" : win.style === "full" || (Parts.shell === "materium" && Settings.materium.inirLayout) ? "transparent" : Theme.alpha(Theme.panelBase, 0.94)
+        Materium.PanelGlass {
+            anchors.fill: parent
+            visible: !win.metro && win.style !== "full" && Parts.shell === "materium" && Settings.materium.inirLayout
+            position: Qt.point(card.x, card.y)
+            screenSize: Qt.size(win.width, win.height)
+            radius: card.radius
+        }
         border.width: win.metro || win.style === "full" ? 0 : 1
         opacity: Math.min(1, enter * 1.3)
         // entrada: cada estilo llega desde su lado

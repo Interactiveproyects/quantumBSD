@@ -1,19 +1,43 @@
 {
   "name": "Materium",
-  "description": "Cordillera, reloj en profundidad, cristal verde y tarjetas de clima, música y recursos",
+  "description": "Paneles iNiR, cristal violeta, controles de música, calendario y recursos",
   "settings": {
-    "ui": { "shell": "materium" },
+    "ui": {
+      "shell": "materium"
+    },
     "appearance": {
       "mode": "dark",
-      "accent": "#9FE0CC",
+      "accent": "#B6A0FF",
       "dynamicColors": false,
-      "panelOpacity": 0.78,
+      "panelOpacity": 0.64,
       "blur": true,
-      "glassTint": "#31594d",
-      "glass": { "bar": true, "dock": true, "panels": true }
+      "glassTint": "#43266a",
+      "glass": {
+        "bar": true,
+        "dock": true,
+        "panels": true
+      }
     },
-    "layout": { "style": "split", "launcher": "quantum", "topBar": { "floating": true, "island": true } },
-    "dock": { "showWeather": true, "shape": "pill", "floating": true },
-    "materium": { "homeCenter": true, "weather": true, "media": true, "resources": true, "depth": true }
+    "layout": {
+      "style": "split",
+      "launcher": "quantum",
+      "topBar": {
+        "floating": true,
+        "island": true
+      }
+    },
+    "dock": {
+      "showWeather": true,
+      "shape": "pill",
+      "floating": true
+    },
+    "materium": {
+      "homeCenter": true,
+      "weather": true,
+      "media": true,
+      "resources": true,
+      "depth": true,
+      "inirLayout": true
+    }
   }
 }

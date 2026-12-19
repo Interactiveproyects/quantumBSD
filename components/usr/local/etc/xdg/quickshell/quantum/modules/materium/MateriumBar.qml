@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Services.Mpris
+import Quickshell.Services.UPower
 import qs.components
 import qs.services
 import "../bar" as Bar
@@ -22,10 +24,20 @@ Variants {
         readonly property bool revealed: !hiddenByFullscreen && (!autoHide || resting
             || Shell.controlCenterOpen || Shell.launcherOpen || Shell.dashboardOpen)
         property bool resting: false
+        readonly property bool inir: Settings.materium.inirLayout
+        readonly property var player: Mpris.players.values.find(p => p.isPlaying) ?? Mpris.players.values[0] ?? null
+        readonly property bool metricsActive: inir && Settings.materium.resources && visible
+        property bool metricsRegistered: false
+        onMetricsActiveChanged: {
+            if (metricsActive === metricsRegistered) return;
+            SysInfo.users += metricsActive ? 1 : -1;
+            metricsRegistered = metricsActive;
+        }
+        Component.onDestruction: if (metricsRegistered) SysInfo.users--
 
         screen: hasOutput ? modelData : null
         visible: hasOutput && Settings.layout.style !== "single" && Settings.dock.position !== "top"
-        implicitHeight: floating ? 61 : 46
+        implicitHeight: inir ? 39 : floating ? 61 : 46
         color: "transparent"
         anchors { left: true; right: true; top: true }
         exclusionMode: ExclusionMode.Auto
@@ -53,13 +65,13 @@ Variants {
 
         Rectangle {
             id: surface
-            x: win.floating ? 12 : 0
-            y: win.floating ? 7 : 0
+            x: win.inir ? 4 : win.floating ? 12 : 0
+            y: win.inir ? 3 : win.floating ? 7 : 0
             width: parent.width - 2 * x
-            height: win.floating ? 46 : win.implicitHeight
-            radius: win.floating ? 13 : 0
+            height: win.inir ? 34 : win.floating ? 46 : win.implicitHeight
+            radius: win.inir ? 8 : win.floating ? 13 : 0
             opacity: win.revealed ? 1 : 0
-            color: Theme.alpha(Theme.materiumChrome, win.glass)
+            color: Theme.alpha(Theme.materiumChrome, win.inir ? Math.min(win.glass, .68) : win.glass)
             border.width: win.glass > 0.05 ? 1 : 0
             border.color: Theme.alpha(Theme.materiumInk, 0.31)
             Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
@@ -114,15 +126,16 @@ Variants {
             }
 
             RowLayout {
-                anchors.fill: parent
+                anchors.left: parent.left
                 anchors.leftMargin: 9
-                anchors.rightMargin: 8
-                spacing: 6
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(0, parent.width / 2 - (Settings.layout.topBar.island ? 88 : 4) - 9)
+                spacing: 5
 
                 RailButton {
                     icon: "quantum-logo"
                     label: I18n.t("Abrir el menú Inicio")
-                    value: win.width >= 950 ? I18n.t("Aplicaciones") : ""
+                    value: !win.inir && win.width >= 950 ? I18n.t("Aplicaciones") : ""
                     emphasized: true
                     onTriggered: Shell.toggleLauncher(false)
                 }
@@ -135,14 +148,14 @@ Variants {
                 }
 
                 Rectangle {
-                    visible: Settings.layout.topBar.showApp && win.width >= 830
+                    visible: Settings.layout.topBar.showApp && win.width >= 1100
                     Layout.preferredWidth: 1
                     Layout.preferredHeight: 21
                     color: Theme.alpha(Theme.materiumInk, 0.32)
                 }
 
                 Txt {
-                    visible: Settings.layout.topBar.showApp && win.width >= 830
+                    visible: Settings.layout.topBar.showApp && win.width >= 1100
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     leftPadding: 5
@@ -150,13 +163,53 @@ Variants {
                     elide: Text.ElideRight
                     color: Theme.fgMuted
                 }
-                Item { visible: !Settings.layout.topBar.showApp || win.width < 830; Layout.fillWidth: true }
+                Item { visible: !Settings.layout.topBar.showApp || win.width < 1100; Layout.fillWidth: true }
 
                 RailButton {
-                    visible: Settings.materium.weather
+                    visible: win.inir && Settings.materium.resources && win.width >= 1100
+                    icon: "memory"
+                    label: I18n.t("Recursos del sistema")
+                    value: "CPU " + Math.round(SysInfo.cpu * 100) + "% · RAM " + Math.round(SysInfo.ram * 100) + "%"
+                    onTriggered: Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/shell.qml", "ipc", "call", "dashboard", "open", "1"])
+                }
+                RailButton {
+                    visible: win.inir && Settings.materium.media
+                    icon: "music_note"
+                    label: I18n.t("Abrir música")
+                    value: win.width >= 1600 ? (win.player?.trackTitle || I18n.t("Música")).substring(0, 24) : ""
+                    onTriggered: Shell.toggleMateriumMusic()
+                }
+                RailButton {
+                    visible: win.inir && Settings.materium.media && !!win.player && win.width >= 900
+                    icon: win.player?.isPlaying ? "pause" : "play_arrow"
+                    label: I18n.t("Reproducir o pausar")
+                    onTriggered: win.player?.togglePlaying()
+                }
+            }
+
+            RowLayout {
+                anchors.right: parent.right
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+
+                RailButton {
+                    visible: win.inir && win.width >= 1400
+                    icon: "calendar_month"
+                    label: I18n.t("Calendario")
+                    onTriggered: Shell.toggleDashboard()
+                }
+                RailButton {
+                    visible: win.inir
+                    icon: "tune"
+                    label: I18n.t("Centro de control")
+                    onTriggered: Shell.toggleControlCenter()
+                }
+                RailButton {
+                    visible: Settings.materium.weather && win.width >= 1000
                     icon: Weather.ready ? Weather.icon : "partly_cloudy_day"
                     label: I18n.t("Abrir Clima")
-                    value: win.width < 740 ? "" : (Weather.ready ? Math.round(Weather.temp) + "°" : I18n.t("Clima"))
+                    value: win.width < 1400 ? "" : (Weather.ready ? Math.round(Weather.temp) + "°" : I18n.t("Clima"))
                     onTriggered: Weather.openApp()
                     Component.onCompleted: Weather.refresh()
                     Timer { interval: 1800000; repeat: true; running: win.visible; onTriggered: Weather.refresh() }

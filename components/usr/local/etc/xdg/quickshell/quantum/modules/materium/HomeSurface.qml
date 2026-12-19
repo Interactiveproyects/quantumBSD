@@ -70,8 +70,8 @@ Item {
                 position: plate.position
                 screenSize: Qt.size(root.width, root.height)
                 radius: plate.radius
-                surface: "#182826"
-                highlight: "#d2ece1"
+                surface: Settings.materium.inirLayout ? Theme.materiumChrome : "#182826"
+                highlight: Settings.materium.inirLayout ? Theme.materiumInk : "#d2ece1"
                 light: false
                 amount: plate.strength
             }
@@ -80,7 +80,7 @@ Item {
             id: flat
             Rectangle {
                 radius: plate.radius
-                color: Qt.rgba(0.045, 0.10, 0.10, 0.64)
+                color: Settings.materium.inirLayout ? Theme.alpha(Theme.materiumChrome, .64) : Qt.rgba(0.045, 0.10, 0.10, 0.64)
                 border.color: Qt.rgba(0.9, 1, 0.97, 0.23)
             }
         }
@@ -145,6 +145,14 @@ Item {
             }
         }
 
+        Loader {
+            width: group.width
+            height: item?.visible ? Math.max(42, item.implicitHeight) : 0
+            active: Settings.materium.inirLayout && root.options.media && !!root.player
+            visible: height > 0
+            sourceComponent: TrackLyrics { player: root.player }
+        }
+
         GridLayout {
             id: cardGrid
             width: group.width
@@ -173,7 +181,7 @@ Item {
                         anchors.fill: parent
                         anchors.margins: 12
                         spacing: 8
-                        Icon { text: card.modelData.icon; size: 24; color: "#a2e2cb" }
+                        Icon { text: card.modelData.icon; size: 24; color: Settings.materium.inirLayout ? Theme.materiumInk : "#a2e2cb" }
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 3
@@ -184,6 +192,17 @@ Item {
                 }
             }
         }
+    }
+
+    Spectrum {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 72
+        height: Math.min(110, root.height * .14)
+        active: root.visible && Settings.materium.inirLayout && root.options.media
+            && root.screen === Quickshell.screens[0] && !!root.player && root.player.isPlaying
+            && !Shell.locked && !Shell.gameMode && !(Wm.active?.fullscreen ?? false) && !(Wm.active?.maximized ?? false)
     }
 
     Item {

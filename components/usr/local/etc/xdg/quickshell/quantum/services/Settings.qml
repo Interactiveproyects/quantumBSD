@@ -13,7 +13,8 @@ Singleton {
 
     property alias materium: adapter.materium
     readonly property string cordilleraWallpaper: Quickshell.shellDir + "/assets/materium/cordillera.jpg"
-    readonly property var materiumDefaults: ({homeCenter: true, clock: true, date: true, clockGlass: false, clockScale: 1.0, weather: true, media: true, resources: true, battery: true, blur: 0.78, depth: true, foreground: "", extraCards: true, clockBlur: 0.64, sharedFeatures: false})
+    readonly property string materiumYami: (Quickshell.env("QUANTUM_WALLPAPERS") || "/usr/local/share/backgrounds/quantum") + "/animados/materium-yami.mp4"
+    readonly property var materiumDefaults: ({inirLayout: true, homeCenter: true, clock: true, date: true, clockGlass: false, clockScale: 1.0, weather: true, media: true, resources: true, battery: true, blur: 0.78, depth: true, foreground: "", extraCards: true, clockBlur: 0.64, sharedFeatures: false})
 
     property alias appearance: adapter.appearance
     property alias windows: adapter.windows
@@ -236,7 +237,11 @@ Singleton {
     function applyStyle(id: string, values: var): void {
         const v = _deepMerge(defaults, values || {});
         v.ui = Object.assign({}, v.ui || {}, { style: id });
-        if (id === "materium") v.appearance.wallpaper = root.cordilleraWallpaper;
+        if (id === "materium") {
+            v.appearance.wallpaper = root.materiumYami;
+            Object.assign(v.ui, { shell: "materium", mixTop: "", mixDock: "", mixDesk: "", mixCc: "", mixLauncher: "" });
+            v.materium = Object.assign({}, v.materium || {}, { inirLayout: true });
+        }
         if (id !== "materium" && adapter.ui.shell === "materium" && !v.ui.shell) v.ui.shell = "caelestial";
         setMany(v);
     }
@@ -449,6 +454,7 @@ Singleton {
                 property real volume: 0.6
             }
             property JsonObject materium: JsonObject {
+                property bool inirLayout: root.materiumDefaults.inirLayout
                 property bool homeCenter: root.materiumDefaults.homeCenter
                 property bool clock: root.materiumDefaults.clock
                 property bool date: root.materiumDefaults.date

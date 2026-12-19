@@ -14,6 +14,13 @@ Singleton {
     property bool controlCenterOpen: false
     property bool sessionOpen: false
     property bool dashboardOpen: false
+    property bool materiumMusicOpen: false
+    function toggleMateriumMusic(): void {
+        if (locked) return;
+        const opening = !materiumMusicOpen;
+        closeAll();
+        materiumMusicOpen = opening;
+    }
     // abierto al pasar el mouse por el borde de arriba: se cierra solo al salir
     property bool dashboardHover: false
     property bool dashboardZoneHovered: false
@@ -52,6 +59,7 @@ Singleton {
         controlCenterOpen = false;
         sessionOpen = false;
         dashboardOpen = false;
+        materiumMusicOpen = false;
         wallpapersOpen = false;
         aiOpen = false;
         wifiPage = false;
@@ -178,6 +186,7 @@ Singleton {
         function launcher(): void { root.toggleLauncher(false); }
         function clipboard(): void { root.toggleLauncher(true); }
         function controlCenter(): void { root.toggleControlCenter(); }
+        function materiumMusic(): void { root.toggleMateriumMusic(); }
         function wifi(): void { root.openWifi(); }
         function session(): void { root.toggleSession(); }
         function dashboard(): void { root.toggleDashboard(); }

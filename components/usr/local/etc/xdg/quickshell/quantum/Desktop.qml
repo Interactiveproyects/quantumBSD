@@ -39,6 +39,7 @@ Scope {
     // Nimbus: píldoras arriba (la del centro se vuelve el panel)
     LazyLoader { active: Parts.top === "nimbus"; NimbusBar {} }
     LazyLoader { active: Parts.top === "materium"; Scope { MateriumBar {} DashboardZone {} } }
+    LazyLoader { active: Parts.shell === "materium" && Shell.materiumMusicOpen && !Shell.locked; MateriumMusicPanel {} }
     LazyLoader { active: Parts.top === "serpantium"; Scope { SerpBar {} SerpPanels {} SerpLauncher {} } }
     // abajo: el dock de Quantum (con los colores del estilo de arriba)
     LazyLoader { active: Parts.dock === "quantum"; Dock {} }

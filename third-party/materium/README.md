@@ -11,3 +11,13 @@ metrics and battery widgets, plus the independent Clima application.
 
 The supplied animated Yami wallpaper and the original welcome and installation
 videos are distribution media, included in the ISO.
+
+The iNiR interface is selectable from Personalizar → Estilos → Materium.
+It adapts Elvislrd's supplied inir-niri layout to the native shell: a compact
+rail, a left-side MPRIS player, glass control and resource panels, an audio
+spectrum from the actual PulseAudio output monitor, and lyrics from MPRIS
+metadata or a neighboring local LRC file. The animated Yami and Cordillera
+wallpapers remain selectable. The glass shader is GPU accelerated; the
+software rendering fallback uses a readable translucent surface. Music
+controls require a player exposing MPRIS; the spectrum requires PulseAudio
+output-monitor support. Lyrics appear when supplied by the player or LRC.
