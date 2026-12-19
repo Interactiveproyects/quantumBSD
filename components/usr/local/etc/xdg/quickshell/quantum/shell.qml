@@ -52,10 +52,7 @@ ShellRoot {
     Connections {
         target: Wm
         function onWindowsChanged(): void {
-            for (const window of Wm.windows) {
-                if (["quantum-install-media", "quantum-welcome-media"].includes(window.appId))
-                    window.activate();
-            }
+            Shell.focusInstallationMedia();
         }
     }
     Splash {

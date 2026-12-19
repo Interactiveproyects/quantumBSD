@@ -162,8 +162,17 @@ Singleton {
         }
     }
 
+    function focusInstallationMedia(): void {
+        const job = Wm.windows.find(w =>
+            ["quantum-install-media", "quantum-welcome-media"].includes(w.appId)
+            || w.title === "QuantumBSD · Instalando"
+            || (w.appId === "quantum-installer" && w.fullscreen));
+        if (job && !job.activated) job.activate();
+    }
+
     IpcHandler {
         target: "shell"
+        function focusInstallationMedia(): void { root.focusInstallationMedia(); }
         function climate(): void { Weather.openApp(); }
 
         function launcher(): void { root.toggleLauncher(false); }

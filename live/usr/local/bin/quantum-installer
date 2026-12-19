@@ -1,61 +1,252 @@
 #!/usr/local/bin/python3.12
-"""Unprivileged desktop UI; only the validated disk worker runs through polkit."""
-import json, os, re, subprocess, sys
-from PyQt6.QtCore import QProcess, Qt
-from PyQt6.QtWidgets import QApplication,QDialog,QLabel,QVBoxLayout,QProgressBar,QPushButton,QMessageBox
-BACKEND='/usr/local/libexec/quantum-bsd/installer'
-if not os.path.isfile('/etc/quantumbsd-live'):
-    app=QApplication(sys.argv);QMessageBox.information(None,'QuantumBSD','El instalador se usa desde la sesión live.');sys.exit(0)
-scan=subprocess.run([BACKEND,'scan'],capture_output=True,text=True)
-if scan.returncode:
-    app=QApplication(sys.argv);QMessageBox.critical(None,'QuantumBSD','No se pudieron detectar los discos.');sys.exit(1)
-# The QML wizard handles the disk name, erase acknowledgement and final consent.
-wizard=subprocess.run(['/usr/local/bin/qml6','/usr/local/share/quantum/installer/Main.qml','--',scan.stdout.strip()],capture_output=True,text=True)
-lines=re.findall(r'QUANTUM_INSTALL_CONFIG:(\{[^\n]+\})',wizard.stdout+'\n'+wizard.stderr)
-if not lines:sys.exit(0)
-config=json.loads(lines[-1]);secret=json.dumps(config).encode()+b'\n'
-app=QApplication(sys.argv)
-app.setApplicationName("quantum-installer"); app.setDesktopFileName("quantum-installer")
-win=QDialog();win.setWindowTitle('Instalar QuantumBSD');win.resize(620,270)
-win.setStyleSheet('QDialog {background:#13121c;color:#e4e0ee} QLabel {color:#e4e0ee;font-size:16px} QPushButton {background:#6a5cff;color:white;padding:12px;border-radius:12px} QProgressBar {background:#35343e;color:#c5c0ff}')
-layout=QVBoxLayout(win);title=QLabel('Instalando QuantumBSD');title.setStyleSheet('font-size:25px;font-weight:bold');layout.addWidget(title)
-label=QLabel('Preparando la instalación…');label.setWordWrap(True);label.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(label)
-bar=QProgressBar();bar.setRange(0,0);layout.addWidget(bar)
-close=QPushButton('Cerrar');close.setEnabled(False);close.clicked.connect(win.accept);layout.addWidget(close)
-proc=QProcess(win);buf=bytearray();result={'done':False}
-video=QProcess(win)
-video_started=False
-def start_video():
-    global video_started
-    if video_started:return
-    video_started=True
-    video.start('/usr/local/libexec/quantum-bsd/install-media',['install'])
-def stop_video():
-    if video.state()!=QProcess.ProcessState.NotRunning:
-        video.terminate()
-        if not video.waitForFinished(1500):
-            video.kill()
-            video.waitForFinished(1000)
+"""Unprivileged installer UI; the validated disk worker runs through polkit."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
 
-def receive():
-    buf.extend(bytes(proc.readAllStandardOutput()))
-    while b'\n' in buf:
-        line,_,rest=buf.partition(b'\n');buf[:]=rest
-        try:data=json.loads(line)
-        except (ValueError,UnicodeDecodeError):continue
-        title.setText(data.get('phase','Instalando QuantumBSD'));label.setText(data.get('detail',''))
-        result['done']=data.get('result')=='success'
-        if data.get('result') not in ('success','failed'):start_video()
-def finished(code,status):
-    receive();stop_video();win.raise_();win.activateWindow();bar.setRange(0,100);bar.setValue(100 if result['done'] else 0);close.setEnabled(True)
-    if code and not result['done'] and title.text()!='Instalación detenida':
-        title.setText('Instalación detenida');label.setText('No se autorizó la operación o falló el proceso de instalación. Podés volver a intentarlo desde el escritorio.')
-def closing(event):
-    if proc.state()!=QProcess.ProcessState.NotRunning:event.ignore()
-    else:event.accept()
-win.closeEvent=closing
-win.reject=lambda: win.accept() if proc.state()==QProcess.ProcessState.NotRunning else None
-proc.readyReadStandardOutput.connect(receive);proc.finished.connect(finished)
-proc.started.connect(lambda: (proc.write(secret),proc.closeWriteChannel()))
-proc.start('/usr/local/bin/pkexec',[BACKEND,'install'])
-win.show();sys.exit(app.exec())
+from PyQt6.QtCore import QProcess, QRect, Qt, QTimer, QUrl
+from PyQt6.QtGui import QImage, QPainter
+from PyQt6.QtWidgets import (
+    QApplication, QDialog, QLabel, QMessageBox, QProgressBar, QPushButton,
+    QStackedLayout, QVBoxLayout, QWidget,
+)
+
+BACKEND = "/usr/local/libexec/quantum-bsd/installer"
+CLIP = Path("/usr/local/share/quantum/animations/instalando-actualizando.MP4")
+LOG = Path.home() / ".local/state/quantum/installer-video.log"
+
+
+def media_log(message):
+    try:
+        LOG.parent.mkdir(parents=True, exist_ok=True)
+        with LOG.open("a") as output:
+            print(message, file=output)
+    except OSError:
+        pass
+
+
+class VideoSurface(QWidget):
+    """Paint decoded frames in the installer's own fullscreen window."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.image = QImage()
+        self.setStyleSheet("background: black")
+
+    def frame_changed(self, frame):
+        if not frame.isValid():
+            return
+        image = frame.toImage()
+        if not image.isNull():
+            self.image = image
+            self.update()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), Qt.GlobalColor.black)
+        if self.image.isNull():
+            return
+        size = self.image.size().scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatio)
+        target = QRect((self.width() - size.width()) // 2,
+                       (self.height() - size.height()) // 2,
+                       size.width(), size.height())
+        painter.drawImage(target, self.image)
+
+
+class InstallerProgress(QDialog):
+    def __init__(self, config):
+        super().__init__()
+        self.setWindowTitle("Instalar QuantumBSD")
+        self.resize(620, 270)
+        self.setStyleSheet(
+            "QDialog {background:#13121c;color:#e4e0ee} "
+            "QLabel {color:#e4e0ee;font-size:16px} "
+            "QPushButton {background:#6a5cff;color:white;padding:12px;border-radius:12px} "
+            "QProgressBar {background:#35343e;color:#c5c0ff}"
+        )
+        self.stack = QStackedLayout(self)
+        self.progress = QWidget(self)
+        layout = QVBoxLayout(self.progress)
+        self.title = QLabel("Instalando QuantumBSD")
+        self.title.setStyleSheet("font-size:25px;font-weight:bold")
+        layout.addWidget(self.title)
+        self.label = QLabel("Preparando la instalación…")
+        self.label.setWordWrap(True)
+        self.label.setTextFormat(Qt.TextFormat.PlainText)
+        layout.addWidget(self.label)
+        self.bar = QProgressBar()
+        self.bar.setRange(0, 0)
+        layout.addWidget(self.bar)
+        self.close_button = QPushButton("Cerrar")
+        self.close_button.setEnabled(False)
+        self.close_button.clicked.connect(self.accept)
+        layout.addWidget(self.close_button)
+        self.stack.addWidget(self.progress)
+        self.video = VideoSurface(self)
+        self.stack.addWidget(self.video)
+        self.player = None
+        self.audio = None
+        self.sink = None
+        self.video_started = False
+        self.video_error = False
+        self.buffer = bytearray()
+        self.done = False
+        self.secret = json.dumps(config).encode() + b"\n"
+
+        self.worker = QProcess(self)
+        self.worker.readyReadStandardOutput.connect(self.receive)
+        self.worker.finished.connect(self.finished)
+        self.worker.started.connect(self.send_config)
+        self.worker.errorOccurred.connect(self.worker_error)
+        self.startup_timer = QTimer(self)
+        self.startup_timer.setSingleShot(True)
+        self.startup_timer.timeout.connect(self.check_video)
+
+    def start(self):
+        self.show()
+        self.worker.start("/usr/local/bin/pkexec", [BACKEND, "install"])
+
+    def send_config(self):
+        self.worker.write(self.secret)
+        self.worker.closeWriteChannel()
+        self.secret = b""
+
+    def focus_video(self):
+        if self.isFullScreen() and self.worker.state() != QProcess.ProcessState.NotRunning:
+            self.raise_()
+            self.activateWindow()
+            QProcess.startDetached("/usr/local/bin/qs", [
+                "-c", "quantum", "ipc", "call", "shell", "focusInstallationMedia"
+            ])
+
+    def start_video(self):
+        if self.video_started:
+            return
+        self.video_started = True
+        try:
+            from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer, QVideoSink
+            if not CLIP.is_file():
+                raise FileNotFoundError(CLIP)
+            self.audio = QAudioOutput(self)
+            self.sink = QVideoSink(self)
+            self.player = QMediaPlayer(self)
+            self.player.setAudioOutput(self.audio)
+            self.player.setVideoSink(self.sink)
+            self.sink.videoFrameChanged.connect(self.video.frame_changed)
+            self.player.errorOccurred.connect(
+                lambda _error, message: self.show_video_error(message)
+            )
+            self.player.setLoops(-1)
+            self.player.setSource(QUrl.fromLocalFile(str(CLIP)))
+            self.stack.setCurrentWidget(self.video)
+            self.setWindowTitle("QuantumBSD · Instalando")
+            self.showFullScreen()
+            QTimer.singleShot(100, self.focus_video)
+            QTimer.singleShot(800, self.focus_video)
+            self.video.setCursor(Qt.CursorShape.BlankCursor)
+            self.player.play()
+            self.startup_timer.start(15000)
+            media_log("Reproduciendo el video de instalación dentro de la ventana principal.")
+        except (ImportError, OSError, AttributeError, TypeError) as error:
+            self.show_video_error(str(error))
+
+    def check_video(self):
+        if self.video.image.isNull() and self.worker.state() != QProcess.ProcessState.NotRunning:
+            self.show_video_error("No se recibió ninguna imagen del reproductor.")
+
+    def show_video_error(self, message):
+        if self.video_error:
+            return
+        self.video_error = True
+        media_log(f"Error del video: {message}")
+        self.stop_video()
+        self.label.setText(
+            self.label.text() + "\nNo se pudo reproducir el video. La instalación continúa."
+        )
+
+    def stop_video(self):
+        self.startup_timer.stop()
+        if self.player is not None:
+            self.player.stop()
+        self.video.unsetCursor()
+        self.stack.setCurrentWidget(self.progress)
+        self.setWindowTitle("Instalar QuantumBSD")
+        if self.isFullScreen():
+            self.showNormal()
+            self.resize(620, 270)
+
+    def receive(self):
+        self.buffer.extend(bytes(self.worker.readAllStandardOutput()))
+        while b"\n" in self.buffer:
+            line, _, rest = self.buffer.partition(b"\n")
+            self.buffer[:] = rest
+            try:
+                data = json.loads(line)
+            except (ValueError, UnicodeDecodeError):
+                continue
+            self.title.setText(data.get("phase", "Instalando QuantumBSD"))
+            self.label.setText(data.get("detail", ""))
+            self.done = data.get("result") == "success"
+            if data.get("result") not in ("success", "failed"):
+                self.start_video()
+
+    def worker_error(self, error):
+        if error == QProcess.ProcessError.FailedToStart:
+            self.finished(1, QProcess.ExitStatus.CrashExit)
+
+    def finished(self, code, status):
+        self.receive()
+        self.stop_video()
+        self.raise_()
+        self.activateWindow()
+        self.bar.setRange(0, 100)
+        self.bar.setValue(100 if self.done else 0)
+        self.close_button.setEnabled(True)
+        if code and not self.done and self.title.text() != "Instalación detenida":
+            self.title.setText("Instalación detenida")
+            self.label.setText(
+                "No se autorizó la operación o falló el proceso de instalación. "
+                "Podés volver a intentarlo desde el escritorio."
+            )
+
+    def closeEvent(self, event):
+        if self.worker.state() != QProcess.ProcessState.NotRunning:
+            event.ignore()
+        else:
+            event.accept()
+
+    def reject(self):
+        if self.worker.state() == QProcess.ProcessState.NotRunning:
+            self.accept()
+
+
+def main():
+    if not os.path.isfile("/etc/quantumbsd-live"):
+        app = QApplication(sys.argv)
+        QMessageBox.information(None, "QuantumBSD", "El instalador se usa desde la sesión live.")
+        return 0
+    scan = subprocess.run([BACKEND, "scan"], capture_output=True, text=True)
+    if scan.returncode:
+        app = QApplication(sys.argv)
+        QMessageBox.critical(None, "QuantumBSD", "No se pudieron detectar los discos.")
+        return 1
+    wizard = subprocess.run(
+        ["/usr/local/bin/qml6", "/usr/local/share/quantum/installer/Main.qml",
+         "--", scan.stdout.strip()], capture_output=True, text=True
+    )
+    lines = re.findall(r"QUANTUM_INSTALL_CONFIG:(\{[^\n]+\})", wizard.stdout + "\n" + wizard.stderr)
+    if not lines:
+        return 0
+    app = QApplication(sys.argv)
+    app.setApplicationName("quantum-installer")
+    app.setDesktopFileName("quantum-installer")
+    win = InstallerProgress(json.loads(lines[-1]))
+    win.start()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
