@@ -1,0 +1,31 @@
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -437,12 +437,22 @@
+         LOGW("Failed to open DRM render device, consider specifying WLR_RENDER_DRM_DEVICE."
+              "Trying SW rendering instead.");
+ #else
+-        LOGE("Failed to open DRM render device, consider specifying WLR_RENDER_DRM_DEVICE."
+-             "If you want to use software rendering, ensure that wlroots has been compiled with udmabuf "
+-             "allocator support (available in wlroots >= 0.19.0) and recompile Wayfire.");
+-        wl_display_destroy_clients(core.display);
+-        wl_display_destroy(core.display);
+-        return EXIT_FAILURE;
++        // X11 can allocate shared-memory buffers with the Pixman renderer.
++        const char *renderer = getenv("WLR_RENDERER");
++        const char *backends = getenv("WLR_BACKENDS");
++        if (renderer && strcmp(renderer, "pixman") == 0 &&
++            backends && strcmp(backends, "x11") == 0)
++        {
++            LOGW("Using the X11 shared-memory renderer without DRM.");
++        } else
++        {
++            LOGE("Failed to open DRM render device, consider specifying WLR_RENDER_DRM_DEVICE."
++                 "If you want to use software rendering, ensure that wlroots has been compiled with udmabuf "
++                 "allocator support (available in wlroots >= 0.19.0) and recompile Wayfire.");
++            wl_display_destroy_clients(core.display);
++            wl_display_destroy(core.display);
++            return EXIT_FAILURE;
++        }
+ #endif
+     }
+ 

@@ -1,0 +1,46 @@
+#!/bin/sh
+# PROVIDE: quantum_graphics
+# REQUIRE: quantum_runtime
+# BEFORE: quantum_boot_animation sddm
+# KEYWORD: nojail
+
+. /etc/rc.subr
+name=quantum_graphics
+start_cmd=quantum_graphics_start
+stop_cmd=:
+
+quantum_graphics_start()
+{
+    config=/usr/local/etc/sddm.conf.d/zz-quantum-graphics.conf
+    xconfig=/usr/local/etc/X11/xorg.conf.d/99-quantum-framebuffer.conf
+    for card in /dev/dri/card[0-9]*; do
+        if [ -c "$card" ]; then
+            rm -f "$config" "$xconfig"
+            return 0
+        fi
+    done
+    # SDDM owns the X server and the VT. The regular desktop runs inside it.
+    mkdir -p /usr/local/etc/sddm.conf.d /var/run/quantum-no-wayland-sessions
+    mkdir -p /usr/local/etc/X11/xorg.conf.d
+    cat >"$xconfig" <<'EOF'
+Section "Extensions"
+    Option "GLX" "Disable"
+EndSection
+EOF
+    cat >"$config" <<'EOF'
+[General]
+GreeterEnvironment=QT_QUICK_BACKEND=software,QSG_RENDER_LOOP=basic
+[X11]
+ServerArguments=-nolisten tcp -extension GLX
+[Wayland]
+SessionDir=/var/run/quantum-no-wayland-sessions
+EOF
+    if [ -f /etc/quantumbsd-live ]; then
+        cat >>"$config" <<'EOF'
+[Autologin]
+Session=/usr/local/share/xsessions/quantum-compat.desktop
+EOF
+    fi
+}
+load_rc_config "$name"
+run_rc_command "$1"

@@ -1,0 +1,73 @@
+#!/bin/sh
+# Original Quantum Shell on FreeBSD. Wayfire and Quantum QML supply the desktop.
+set -eu
+export PATH="/usr/local/bin:/usr/local/sbin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+export XDG_CURRENT_DESKTOP=QuantumBSD
+export XDG_SESSION_DESKTOP=quantumbsd
+export XDG_SESSION_TYPE=wayland
+export XDG_CONFIG_DIRS=/usr/local/etc/xdg:/etc/xdg
+export XDG_DATA_DIRS=/usr/local/share:/usr/share
+export QUANTUM_PLATFORM=freebsd
+if [ -f /etc/quantumbsd-live ]; then export QUANTUM_LIVE=1; else export QUANTUM_LIVE=0; fi
+# Installed logins already have an active ConsoleKit session from ck-launch-session.
+# Use the same session owner for DRM/input instead of competing with seatd for VT.
+if [ "$QUANTUM_LIVE" = 0 ]; then
+ export LIBSEAT_BACKEND="${LIBSEAT_BACKEND:-consolekit2}"
+fi
+export QUANTUM_SHARE=/usr/local/share/quantum
+export QUANTUM_WALLPAPERS=/usr/local/share/backgrounds/quantum
+export QUANTUM_I18N=/usr/local/share/quantum/i18n
+export QUANTUM_WAYFIRE_PC=/usr/local/libdata/pkgconfig/wayfire.pc
+# Honor the original desktop's interface language, independently of a display manager's C locale.
+ql=$(/usr/local/bin/python3.12 -c 'import json,pathlib
+try: print(json.loads((pathlib.Path.home()/".config/quantum/settings.json").read_text()).get("ui",{}).get("language") or "es")
+except (OSError,ValueError): print("es")')
+unset LC_ALL
+case "$ql" in
+ en) export LANGUAGE=en_US:en LC_MESSAGES=en_US.UTF-8 ;;
+ es) export LANGUAGE=es LC_MESSAGES=es_AR.UTF-8 ;;
+ *) export LANGUAGE="$ql" ;;
+esac
+unset ql
+export QT_QPA_PLATFORM='wayland;xcb'
+export QT_QPA_PLATFORMTHEME=qt6ct
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+export XCURSOR_THEME=default XCURSOR_SIZE=24 MOZ_ENABLE_WAYLAND=1
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+if [ "$(sysctl -n kern.vm_guest 2>/dev/null || echo none)" != none ]; then
+ export WLR_NO_HARDWARE_CURSORS=1 QUANTUM_SOFTWARE_GL=1
+ export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/local/share/glvnd/egl_vendor.d/50_mesa.json
+ export WLR_RENDERER=gles2
+fi
+# Avoid the threaded Qt frame scheduler on the physical NVIDIA path. Keep
+# hardware rendering and the original animations; allow an explicit override.
+if /usr/sbin/pciconf -l | /usr/bin/grep -Eq 'class=0x03[0-9a-f]+ .*vendor=0x10de'; then
+ export QSG_RENDER_LOOP="${QSG_RENDER_LOOP:-basic}"
+ export QSG_USE_SIMPLE_ANIMATION_DRIVER="${QSG_USE_SIMPLE_ANIMATION_DRIVER:-1}"
+fi
+state="${XDG_STATE_HOME:-$HOME/.local/state}/quantum"
+mkdir -p "$state"
+rm -f "$state/gamemode"
+rm -f "${XDG_RUNTIME_DIR:?}/quantum-session-ready"
+export PULSE_SERVER="unix:${XDG_RUNTIME_DIR}/pulse/native"
+/usr/local/libexec/quantum-bsd/audio-session "$state" >"$state/audio-session.log" 2>&1 &
+settings="${XDG_CONFIG_HOME:-$HOME/.config}/quantum/settings.json"
+# A prepared config is reusable on ordinary logins. A package update or edit
+# to settings still causes regeneration before Wayfire reads the config.
+if [ ! -s "$state/wayfire.ini" ] || [ "$settings" -nt "$state/wayfire.ini" ] ||
+   [ /usr/local/bin/quantum-theme -nt "$state/wayfire.ini" ]; then
+ quantum-theme apply
+fi
+# Cap the compositor log without changing its lifetime or signal handling.
+desktop_log=/usr/local/libexec/quantum-bsd/desktop-log
+if [ -x "$desktop_log" ] && fifo_dir=$(mktemp -d "$XDG_RUNTIME_DIR/quantum-log.XXXXXX"); then
+    if mkfifo -m 600 "$fifo_dir/log"; then
+        "$desktop_log" "$state/session.log" <"$fifo_dir/log" &
+        exec 3>"$fifo_dir/log"
+        unlink "$fifo_dir/log"
+        rmdir "$fifo_dir"
+        exec /usr/local/libexec/quantum-bsd/graphics-supervisor "$state/wayfire.ini" "$@" 1>&3 2>&1 3>&-
+    fi
+    rmdir "$fifo_dir"
+fi
+exec /usr/local/libexec/quantum-bsd/graphics-supervisor "$state/wayfire.ini" "$@" >>"$state/session.log" 2>&1

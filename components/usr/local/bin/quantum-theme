@@ -605,8 +605,19 @@ def write_wayfire(c, s):
         user_text = re.sub(r"^(\s*plugins\s*=(?!.*quantum-color).*)$", r"\1 quantum-color", user_text, flags=re.M)
     extra += user_text
     # Wayfire vuelve a leer el archivo solo cuando cambia
-    target = STATE / "wayfire.ini"
+    compat = os.environ.get("QUANTUM_GRAPHICS_MODE") == "pixman"
+    target = STATE / ("wayfire-compat.ini" if compat else "wayfire.ini")
     new = merge_ini(text, extra) + "\n"
+    if compat:
+        # Pixman cannot execute GL shaders. Keep all preferences in the ordinary config.
+        unsupported = {"blur", "quantum-color", "wobbly"}
+        new = re.sub(r"^(\s*plugins\s*=)([^\n]*)",
+                     lambda m: m[1] + " " + " ".join(
+                         plugin for plugin in m[2].split() if plugin not in unsupported),
+                     new, flags=re.M)
+        resolution = os.environ.get("QUANTUM_COMPAT_RESOLUTION", "")
+        if re.fullmatch(r"[1-9][0-9]{1,4}x[1-9][0-9]{1,4}", resolution):
+            new = merge_ini(new, f"[output:X11-1]\nmode = {resolution}\nposition = 0,0\n") + "\n"
     if not target.exists() or target.read_text() != new:
         target.write_text(new)
 

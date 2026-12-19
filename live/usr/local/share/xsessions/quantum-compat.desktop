@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=QuantumBSD (compatibilidad gráfica)
+Comment=QuantumBSD para gráficas sin controlador DRM
+Exec=/usr/local/bin/quantum-compat-session
+Type=Application
+DesktopNames=QuantumBSD;Quantum;

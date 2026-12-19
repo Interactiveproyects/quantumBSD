@@ -1,0 +1,158 @@
+#!/usr/local/bin/python3.12
+"""Recover an unsuccessful Wayfire startup without changing user preferences."""
+import ctypes
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import time
+
+# Intel integrated graphics for which current Qt GPU paths can be unreliable.
+LEGACY_INTEL = {
+    "2a02", "2a12", "2a42", "0042", "0046",
+    "0102", "0106", "0112", "0116", "0122", "0126",
+    "0152", "0156", "0162", "0166",
+}
+
+
+def legacy_gpu():
+    try:
+        pci = subprocess.run(["/usr/sbin/pciconf", "-l"], capture_output=True,
+                             text=True, timeout=3, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    for line in pci.splitlines():
+        if not re.search(r"\bclass=0x03[0-9a-f]{4}\b", line):
+            continue
+        vendor = re.search(r"\bvendor=0x([0-9a-f]{4})\b", line)
+        device = re.search(r"\bdevice=0x([0-9a-f]{4})\b", line)
+        if vendor and device and vendor[1] == "8086" and device[1] in LEGACY_INTEL:
+            return True
+    return False
+
+
+def x11_resolution():
+    """Read the root screen size from the authenticated SDDM X server."""
+    lib = ctypes.CDLL("libX11.so.6")
+    lib.XOpenDisplay.argtypes = [ctypes.c_char_p]
+    lib.XOpenDisplay.restype = ctypes.c_void_p
+    lib.XDefaultScreen.argtypes = [ctypes.c_void_p]
+    lib.XDisplayWidth.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    lib.XDisplayHeight.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    lib.XCloseDisplay.argtypes = [ctypes.c_void_p]
+    display = lib.XOpenDisplay(None)
+    if not display:
+        return None
+    try:
+        screen = lib.XDefaultScreen(display)
+        width = lib.XDisplayWidth(display, screen)
+        height = lib.XDisplayHeight(display, screen)
+        return f"{width}x{height}" if width > 0 and height > 0 else None
+    finally:
+        lib.XCloseDisplay(display)
+
+
+def log(message):
+    print(f"QuantumBSD graphics: {message}", flush=True)
+
+
+def main(config, arguments):
+    marker = Path(os.environ["XDG_RUNTIME_DIR"]) / "quantum-session-ready"
+    stopping = False
+    child = None
+
+    def stop(signum, _frame):
+        nonlocal stopping
+        stopping = True
+        if child is not None:
+            try:
+                os.killpg(child.pid, signum)
+            except ProcessLookupError:
+                pass
+
+    def cleanup():
+        # Wayfire and the children it started belong to this process group.
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(child.pid, sig)
+            except ProcessLookupError:
+                break
+            try:
+                child.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                continue
+            if sig == signal.SIGTERM:
+                time.sleep(.3)
+        child.wait()
+
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, stop)
+
+    modes = ["hardware", "software", "pixman"]
+    forced = os.environ.get("QUANTUM_GRAPHICS_MODE")
+    if forced in modes:
+        modes = modes[modes.index(forced):]
+    elif legacy_gpu():
+        modes = ["software", "hardware", "pixman"]
+
+    for mode in modes:
+        if stopping:
+            return 0
+        marker.unlink(missing_ok=True)
+        env = os.environ.copy()
+        env["QUANTUM_GRAPHICS_MODE"] = mode
+        active_config = config
+        executable = "wayfire"
+        if mode != "hardware":
+            env.update(WLR_RENDERER="gles2", WLR_NO_HARDWARE_CURSORS="1",
+                       QUANTUM_SOFTWARE_GL="1", LIBGL_ALWAYS_SOFTWARE="1",
+                       QT_QUICK_BACKEND="software", QSG_RENDER_LOOP="basic",
+                       QSG_USE_SIMPLE_ANIMATION_DRIVER="1",
+                       __EGL_VENDOR_LIBRARY_FILENAMES="/usr/local/share/glvnd/egl_vendor.d/50_mesa.json")
+        if mode == "pixman":
+            env["WLR_RENDERER"] = "pixman"
+            env["WLR_XWAYLAND"] = "/usr/local/libexec/quantum-bsd/xwayland-compat"
+            if env.get("WLR_BACKENDS") == "x11":
+                executable = "/usr/local/libexec/quantum-bsd/wayfire-compat"
+                try:
+                    resolution = x11_resolution()
+                except OSError:
+                    resolution = None
+                if resolution:
+                    env["QUANTUM_COMPAT_RESOLUTION"] = resolution
+            active_config = config.with_name("wayfire-compat.ini")
+            if subprocess.run(["quantum-theme", "apply"], env=env).returncode:
+                log("unable to prepare compatibility configuration")
+                continue
+        log(f"starting {mode} renderer")
+        try:
+            child = subprocess.Popen([executable, "-c", str(active_config), *arguments],
+                                     env=env, process_group=0)
+        except OSError as error:
+            log(str(error))
+            continue
+        deadline = time.monotonic() + 135
+        while not stopping and child.poll() is None and not marker.exists():
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(.25)
+        if marker.exists() and child.poll() is None and not stopping:
+            log(f"desktop ready ({mode})")
+            while not stopping and child.poll() is None:
+                time.sleep(.25)
+            status = child.poll()
+            cleanup()
+            return 0 if stopping else (status if status >= 0 else 128 - status)
+        status = child.poll()
+        cleanup()
+        if stopping or status == 0:
+            return 0
+        log(f"{mode} startup unsuccessful; trying next renderer")
+    log("all graphical startup attempts failed")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(Path(sys.argv[1]), sys.argv[2:]))

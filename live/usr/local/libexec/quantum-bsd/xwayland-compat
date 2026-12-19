@@ -1,0 +1,3 @@
+#!/bin/sh
+# The framebuffer path has no GLX acceleration; preserve X11 software apps.
+exec /usr/local/bin/Xwayland -shm -extension GLX "$@"

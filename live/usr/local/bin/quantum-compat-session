@@ -1,0 +1,7 @@
+#!/bin/sh
+# SDDM starts the X server and the D-Bus session before this entry point.
+set -eu
+export QUANTUM_GRAPHICS_MODE=pixman
+export WLR_BACKENDS=x11
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/var/run/user/$(id -u)}"
+exec /usr/local/bin/quantum-session

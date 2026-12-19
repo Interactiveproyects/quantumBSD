@@ -1,0 +1,52 @@
+#!/bin/sh
+# PROVIDE: quantum_runtime
+# REQUIRE: LOGIN dbus seatd
+# BEFORE: getty sddm
+. /etc/rc.subr
+name=quantum_runtime
+rcvar=quantum_enable
+start_cmd=quantum_start
+stop_cmd=:
+quantum_start() {
+ for name in $(awk -F: '$3 >= 1000 && $3 < 65000 && $7 !~ /nologin/ {print $1}' /etc/passwd); do
+  uid=$(id -u "$name")
+  install -d -m 700 -o "$name" -g wheel "/var/run/user/$uid"
+ done
+ # Load drivers only for the GPU present. Experimental VirtIO driver is VM-only.
+ graphics=$(pciconf -l | grep -E 'class=0x03[0-9a-f]+ ')
+ if printf '%s\n' "$graphics" | grep -q 'vendor=0x8086'; then
+  kldload -n i915kms || echo 'QuantumBSD: no se pudo cargar el controlador Intel'
+ fi
+ if printf '%s\n' "$graphics" | grep -q 'vendor=0x1002'; then
+  # Let the older Radeon driver claim its supported devices first.
+  kldload -n radeonkms || echo 'QuantumBSD: no se pudo cargar el controlador Radeon'
+  kldload -n amdgpu || echo 'QuantumBSD: no se pudo cargar el controlador AMD'
+ fi
+ if printf '%s\n' "$graphics" | grep -q 'vendor=0x10de'; then
+  kldload nvidia-drm || echo 'QuantumBSD: no se pudo cargar el controlador NVIDIA'
+ elif pciconf -l | grep -q 'vendor=0x1af4 device=0x1050'; then
+  for module in dmabuf drm virtio_gpu_drm; do
+   kldload "/usr/local/kmods/quantum-virtio-test/$module.ko" || return 1
+  done
+  devctl enable vtgpu0 2>/dev/null || true
+ fi
+ # USB radios can take time to associate. Let the graphical boot continue.
+ quantum_bluetooth >>/var/log/quantum-bluetooth.log 2>&1 </dev/null &
+ quantum_wifi >>/var/log/quantum-wifi.log 2>&1 </dev/null &
+}
+quantum_bluetooth() {
+ kldload -n ng_btsocket ng_ubt
+}
+quantum_wifi() {
+ # Clone native WLAN interfaces discovered by FreeBSD, then start supplicant/DHCP.
+ index=0
+ for radio in $(sysctl -n net.wlan.devices 2>/dev/null); do
+  ifconfig "wlan$index" create wlandev "$radio" 2>/dev/null || true
+  ifconfig "wlan$index" up
+  /usr/local/sbin/wpa_supplicant -B -D bsd -i "wlan$index" -c /etc/wpa_supplicant.conf
+  dhclient -b "wlan$index"
+  index=$((index+1))
+ done
+}
+load_rc_config "$name"
+run_rc_command "$1"
