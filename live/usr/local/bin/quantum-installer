@@ -84,6 +84,10 @@ class InstallerProgress(QDialog):
         self.close_button.setEnabled(False)
         self.close_button.clicked.connect(self.accept)
         layout.addWidget(self.close_button)
+        self.reboot_button = QPushButton("Reiniciar ahora")
+        self.reboot_button.hide()
+        self.reboot_button.clicked.connect(self.request_reboot)
+        layout.addWidget(self.reboot_button)
         self.stack.addWidget(self.progress)
         self.video = VideoSurface(self)
         self.stack.addWidget(self.video)
@@ -94,6 +98,14 @@ class InstallerProgress(QDialog):
         self.video_error = False
         self.buffer = bytearray()
         self.done = False
+        self.reboot_remaining = 10
+        self.install_log = ""
+        self.reboot_timer = QTimer(self)
+        self.reboot_timer.setInterval(1000)
+        self.reboot_timer.timeout.connect(self.reboot_tick)
+        self.reboot_process = QProcess(self)
+        self.reboot_process.finished.connect(self.reboot_finished)
+        self.reboot_process.errorOccurred.connect(self.reboot_error)
         self.secret = json.dumps(config).encode() + b"\n"
 
         self.worker = QProcess(self)
@@ -190,6 +202,8 @@ class InstallerProgress(QDialog):
             self.title.setText(data.get("phase", "Instalando QuantumBSD"))
             self.label.setText(data.get("detail", ""))
             self.done = data.get("result") == "success"
+            if self.done:
+                self.install_log = data.get("detail", "").partition("Registro:")[2].strip()
             if data.get("result") not in ("success", "failed"):
                 self.start_video()
 
@@ -203,23 +217,71 @@ class InstallerProgress(QDialog):
         self.raise_()
         self.activateWindow()
         self.bar.setRange(0, 100)
-        self.bar.setValue(100 if self.done else 0)
+        success = self.done and code == 0 and status == QProcess.ExitStatus.NormalExit
+        self.bar.setValue(100 if success else 0)
         self.close_button.setEnabled(True)
-        if code and not self.done and self.title.text() != "Instalación detenida":
+        if success:
+            self.reboot_button.show()
+            self.reboot_remaining = 10
+            self.update_reboot_label()
+            self.reboot_timer.start()
+        elif self.title.text() != "Instalación detenida":
             self.title.setText("Instalación detenida")
             self.label.setText(
                 "No se autorizó la operación o falló el proceso de instalación. "
                 "Podés volver a intentarlo desde el escritorio."
             )
 
+    def update_reboot_label(self):
+        detail = (
+            f"QuantumBSD está instalado. El equipo se reiniciará en "
+            f"{self.reboot_remaining} segundos. Retirá el USB cuando se reinicie."
+        )
+        if self.install_log:
+            detail += f"\nRegistro: {self.install_log}"
+        self.label.setText(detail)
+
+    def reboot_tick(self):
+        self.reboot_remaining -= 1
+        if self.reboot_remaining <= 0:
+            self.request_reboot()
+        else:
+            self.update_reboot_label()
+
+    def request_reboot(self):
+        if not self.done or self.reboot_process.state() != QProcess.ProcessState.NotRunning:
+            return
+        self.reboot_timer.stop()
+        self.reboot_button.setEnabled(False)
+        self.close_button.setEnabled(False)
+        self.label.setText("Reiniciando QuantumBSD…")
+        self.reboot_process.start("/usr/local/bin/quantum-session-control", ["reboot"])
+
+    def reboot_finished(self, code, status):
+        if code or status != QProcess.ExitStatus.NormalExit:
+            self.reboot_failed()
+
+    def reboot_error(self, error):
+        if error == QProcess.ProcessError.FailedToStart:
+            self.reboot_failed()
+
+    def reboot_failed(self):
+        self.label.setText("QuantumBSD está instalado. No se pudo reiniciar automáticamente.")
+        self.reboot_button.setEnabled(True)
+        self.close_button.setEnabled(True)
+
     def closeEvent(self, event):
-        if self.worker.state() != QProcess.ProcessState.NotRunning:
+        if (self.worker.state() != QProcess.ProcessState.NotRunning
+                or self.reboot_process.state() != QProcess.ProcessState.NotRunning):
             event.ignore()
         else:
+            self.reboot_timer.stop()
             event.accept()
 
     def reject(self):
-        if self.worker.state() == QProcess.ProcessState.NotRunning:
+        if (self.worker.state() == QProcess.ProcessState.NotRunning
+                and self.reboot_process.state() == QProcess.ProcessState.NotRunning):
+            self.reboot_timer.stop()
             self.accept()
 
 
