@@ -87,7 +87,7 @@ def prepare_music(runtime, cache, native_qjs=None):
         if native_qjs:
             shutil.copy2(native_qjs, tools / "qjs")
         else:
-            if sys.platform != "freebsd":
+            if not sys.platform.startswith("freebsd"):
                 raise RuntimeError("Build native QuickJS on FreeBSD or supply --native-qjs")
             subprocess.run(["cc", "-O2", "-D_GNU_SOURCE", "-I.", "-pthread", "-Wl,-E",
                             "qjs.c", "gen/repl.c", "gen/standalone.c", "quickjs.c", "quickjs-libc.c",
