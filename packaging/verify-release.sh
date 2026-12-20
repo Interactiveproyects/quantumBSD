@@ -11,10 +11,10 @@ mkdir "$work/repos" "$work/db" "$work/installed"
 # The disposable package root represents a FreeBSD installation. QuickJS is a
 # native executable, so provide the base runtime library it normally sees.
 mkdir -p "$work/installed/lib" "$work/installed/libexec" "$work/installed/var/run"
-cp -p /lib/libc.so.7 "$work/installed/lib/"
-cp -p /libexec/ld-elf.so.1 "$work/installed/libexec/"
+cp /lib/libc.so.7 /lib/libm.so.5 /lib/libthr.so.3 "$work/installed/lib/"
+cp /libexec/ld-elf.so.1 "$work/installed/libexec/"
 if [ -f /var/run/ld-elf.so.hints ]; then
-    cp -p /var/run/ld-elf.so.hints "$work/installed/var/run/"
+    cp /var/run/ld-elf.so.hints "$work/installed/var/run/"
 fi
 cat > "$work/repos/QuantumDesktop.conf" <<EOF
 QuantumDesktop: {
