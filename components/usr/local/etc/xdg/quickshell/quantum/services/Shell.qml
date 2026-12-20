@@ -14,9 +14,14 @@ Singleton {
     property bool controlCenterOpen: false
     property bool sessionOpen: false
     property bool dashboardOpen: false
+    property bool materiumNativeReady: false
+    function materiumCall(action: string): void {
+        Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/modules/materium/inir-native/runtime/materium.qml", "ipc", "call", "quantumMaterium", action]);
+    }
     property bool materiumMusicOpen: false
     function toggleMateriumMusic(): void {
         if (locked) return;
+        if (materiumNativeReady) { materiumCall("music"); return; }
         const opening = !materiumMusicOpen;
         closeAll();
         materiumMusicOpen = opening;
@@ -67,6 +72,7 @@ Singleton {
     }
 
     function toggleLauncher(clipboard: bool): void {
+        if (materiumNativeReady && !clipboard) { materiumCall("launcher"); return; }
         // Aurora: Inicio es Spotlight (y el portapapeles, el suyo)
         if (Parts.launcher === "aurora" && Aurora.on) { closeAll(); Aurora.call("spotlight", clipboard ? "clipboard" : "toggle"); return; }
         const opening = !launcherOpen || clipboardMode !== clipboard;
@@ -76,6 +82,7 @@ Singleton {
     }
 
     function toggleControlCenter(): void {
+        if (materiumNativeReady) { materiumCall("control"); return; }
         if (Parts.cc === "aurora" && Aurora.on) { closeAll(); Aurora.call("controlcenter", "toggle"); return; }
         if (Serp.on) { const p = Serp.panel; closeAll(); Serp.panel = p; Serp.toggle("control"); return; }
         const opening = !controlCenterOpen;

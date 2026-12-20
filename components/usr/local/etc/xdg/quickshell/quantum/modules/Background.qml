@@ -204,7 +204,7 @@ Variants {
 
         Loader {
             anchors.fill: parent
-            active: (Parts.shell === "materium" || Settings.materium.sharedFeatures) && Settings.materium.homeCenter
+            active: (Parts.shell === "materium" || Settings.materium.sharedFeatures) && Settings.materium.homeCenter && !Shell.materiumNativeReady
             sourceComponent: Item {
                 Inir.WallpaperTexture {
                     id: texture

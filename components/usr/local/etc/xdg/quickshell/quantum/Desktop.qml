@@ -30,6 +30,7 @@ Scope {
     id: desktopRoot
     property bool startupRevealed: false
     Background {}
+    MateriumNative {}
     // íconos del escritorio: los de Quantum, o los de Aurora (ver Parts: se pueden mezclar)
     LazyLoader { active: Parts.desk !== "aurora"; DesktopIcons {} }   // (los íconos se ocultan con appearance.desktopIcons; el clic derecho sigue)
     BatteryWatch {}
@@ -38,11 +39,11 @@ Scope {
     LazyLoader { active: Parts.top === "caelestial"; Scope { Bar {} DashboardZone {} } }
     // Nimbus: píldoras arriba (la del centro se vuelve el panel)
     LazyLoader { active: Parts.top === "nimbus"; NimbusBar {} }
-    LazyLoader { active: Parts.top === "materium"; Scope { MateriumBar {} DashboardZone {} } }
+    LazyLoader { active: Parts.top === "materium" && !Shell.materiumNativeReady; Scope { MateriumBar {} DashboardZone {} } }
     LazyLoader { active: Parts.shell === "materium" && Shell.materiumMusicOpen && !Shell.locked; MateriumMusicPanel {} }
     LazyLoader { active: Parts.top === "serpantium"; Scope { SerpBar {} SerpPanels {} SerpLauncher {} } }
     // abajo: el dock de Quantum (con los colores del estilo de arriba)
-    LazyLoader { active: Parts.dock === "quantum"; Dock {} }
+    LazyLoader { active: Parts.dock === "quantum" && !Shell.materiumNativeReady; Dock {} }
     Lock {}
     Popups {}
     Osd {}
@@ -54,7 +55,7 @@ Scope {
     Assistant {}
     SessionMenu {}
     SnapLayouts {}
-    LazyLoader { active: !Aurora.bar; Island {} }   // con la barra de Aurora no hay isla
+    LazyLoader { active: !Aurora.bar && !Shell.materiumNativeReady; Island {} }   // con la barra de Aurora no hay isla
     GameModeFx {}
     LazyLoader { active: Shell.gameBarOpen && !Shell.locked; GameBar {} }
     CursorTrail {}

@@ -65,6 +65,9 @@ def main():
             dest = desktop / relative
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, dest)
+        native = desktop / "usr/local/etc/xdg/quickshell/quantum/modules/materium/inir-native"
+        recipe = source.parent / "third-party/materium/inir-native/prepare.py"
+        subprocess.run(["/usr/local/bin/python3.12", str(recipe), str(native)], check=True)
         create(desktop, repository, args.version)
         base = create(seed, bootstrap, "3")
         with base.open("rb") as stream:

@@ -21,3 +21,9 @@ wallpapers remain selectable. The glass shader is GPU accelerated; the
 software rendering fallback uses a readable translucent surface. Music
 controls require a player exposing MPRIS; the spectrum requires PulseAudio
 output-monitor support. Lyrics appear when supplied by the player or LRC.
+
+The complete Materium option now launches the original iNiR 3.2 runtime and
+its pinned Material family and supplied profile. The native FreeBSD network,
+resource and audio-monitor adapters are bundled by the reproducible build recipe
+under inir-native/. QuantumBSD retains its boot media and session services.
+The earlier Materium layout remains available through the iNiR toggle.
