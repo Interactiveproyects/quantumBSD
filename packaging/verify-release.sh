@@ -23,5 +23,9 @@ test "$("$pkg" -r "$work/installed" query '%v' quantum-game-bar)" = "$version"
 test "$(cat "$work/installed/usr/local/share/quantum/game-bar-version")" = "$version"
 test -x "$work/installed/usr/local/bin/quantum-optimize"
 test -x "$work/installed/usr/local/bin/quantum-theme"
+test -x "$work/installed/usr/local/libexec/quantum-bsd/network"
+native="$work/installed/usr/local/etc/xdg/quickshell/quantum/modules/materium/inir-native/runtime/scripts"
+"$native/native-tools/qjs" -e 'if (6 * 7 !== 42) throw Error("QuickJS")'
+"$native/yt-dlp-runtime.sh" --version
 "$pkg" -r "$work/installed" check -s quantum-game-bar
 printf 'Catálogo firmado y paquete %s verificados.\n' "$version"

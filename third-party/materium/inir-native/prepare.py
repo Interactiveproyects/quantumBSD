@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
+import sys
 import tarfile
 import tempfile
 import urllib.request
@@ -21,6 +23,10 @@ ARCHIVES = {
     "nihil-4.9.5.tar.gz": ("https://github.com/snowarch/inir-hub/releases/download/packages/nihil-4.9.5.tar.gz", "75aab0114a095cd3015d0bc142372c637522e00e0087166ed319d8f0e9417573"),
     "waffle-2.34.46.tar.gz": ("https://github.com/snowarch/inir-hub/releases/download/packages/waffle-2.34.46.tar.gz", "c08a98ae8b8193ddfec5fcdb65d4bf0294517aa5effb945a433dd54995d459aa"),
 }
+MUSIC_ARCHIVES = {
+    "yt-dlp": ("https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp", "64dc23fcd1838b1c085d20b4e60c63add7d8847f93348f58f28dc91ddf9a07cf"),
+    "quickjs.tar.gz": ("https://codeload.github.com/quickjs-ng/quickjs/tar.gz/refs/tags/v0.18.0", "28bcd89aa3683fd2a946537e5ce3f11cc46b5cbf3383c7561aaef3df5ff9f1dd"),
+}
 MAPPINGS = {
     "popups/bar": "modules/ii/bar",
     "popups/controlPanel": "modules/ii/controlPanel",
@@ -32,7 +38,7 @@ MAPPINGS = {
 
 
 def archive(name, cache):
-    url, digest = ARCHIVES[name]
+    url, digest = (ARCHIVES | MUSIC_ARCHIVES)[name]
     target = cache / name
     if not target.exists():
         with urllib.request.urlopen(url, timeout=120) as response, target.open("xb") as output:
@@ -70,7 +76,47 @@ def replace(path, old, new):
     path.write_text(text.replace(old, new, 1))
 
 
-def prepare(destination, cache):
+def prepare_music(runtime, cache, native_qjs=None):
+    tools = runtime / "scripts/native-tools"
+    tools.mkdir(parents=True)
+    shutil.copy2(archive("yt-dlp", cache), tools / "yt-dlp")
+    with tempfile.TemporaryDirectory() as work:
+        work = Path(work)
+        unpack(archive("quickjs.tar.gz", cache), work)
+        source = work / "quickjs-0.18.0"
+        if native_qjs:
+            shutil.copy2(native_qjs, tools / "qjs")
+        else:
+            if sys.platform != "freebsd":
+                raise RuntimeError("Build native QuickJS on FreeBSD or supply --native-qjs")
+            subprocess.run(["cc", "-O2", "-D_GNU_SOURCE", "-I.", "-pthread", "-Wl,-E",
+                            "qjs.c", "gen/repl.c", "gen/standalone.c", "quickjs.c", "quickjs-libc.c",
+                            "dtoa.c", "libregexp.c", "libunicode.c", "-lm", "-o", str(tools / "qjs")],
+                           cwd=source, check=True)
+        shutil.copy2(source / "LICENSE", tools / "QuickJS-LICENSE")
+    (tools / "qjs").chmod(0o755)
+    (runtime / "scripts/yt-dlp-runtime.sh").chmod(0o755)
+    music = runtime / "services/YtMusic.qml"
+    text = music.read_text()
+    for prop in ("time-pos", "duration", "pause", "eof-reached"):
+        pattern = r'^\s*command: .*echo .*get_property.*' + re.escape(prop) + r'.*socat.*$'
+        replacement = '        command: ["/usr/local/bin/python3.12", Directories.scriptPath + "/mpv-ipc.py", root.ipcSocket, JSON.stringify({command: ["get_property", "' + prop + '"]})]'
+        text, n = re.subn(pattern, lambda _: replacement, text, count=1, flags=re.M)
+        if n != 1:
+            raise ValueError("Unexpected mpv IPC query: " + prop)
+    text = re.sub(r'^\s*command: .*echo .*commandData.*socat.*$', '        command: ["/usr/local/bin/python3.12", Directories.scriptPath + "/mpv-ipc.py", root.ipcSocket, commandData]', text, count=1, flags=re.M)
+    text = text.replace('property string ipcSocket: "/tmp/qs-ytmusic-mpv.sock"', 'property string ipcSocket: Quickshell.env("XDG_RUNTIME_DIR") + "/qs-ytmusic-mpv.sock"')
+    text = text.replace('["--js-runtimes", "deno", "--remote-components", "ejs:github"]', '["--js-runtimes", "quickjs:" + Directories.scriptPath + "/native-tools/qjs", "--remote-components", "ejs:github"]')
+    text = text.replace('js-runtimes=deno,remote-components=ejs:github', 'js-runtimes=quickjs:" + Directories.scriptPath + "/native-tools/qjs,remote-components=ejs:github')
+    check = '        command: ["/bin/sh", "-c", ' + json.dumps('command -v mpv >/dev/null && test -x "$2" && "$1" --version >/dev/null && "$2" --version >/dev/null') + ', "_", root._ytDlpRunner, Directories.scriptPath + "/native-tools/qjs"]'
+    text, count = re.subn(r'^\s*command: .*missing=.*socat.*deno.*$', lambda _: check, text, count=1, flags=re.M)
+    if count != 1:
+        raise ValueError("Unexpected YouTube Music dependency probe")
+    text = text.replace("YT Music runtime unavailable. Run inir doctor.", "YouTube Music runtime unavailable")
+    music.write_text(text)
+
+
+def prepare(destination, cache, native_qjs=None):
     destination.mkdir(parents=True)
     with tempfile.TemporaryDirectory() as temp:
         temp = Path(temp)
@@ -102,6 +148,7 @@ def prepare(destination, cache):
         linux_port.wire_media_glass(runtime)
         linux_port.wire_spotify(runtime)
         merge(HERE / "bsd-adapters", runtime)
+        prepare_music(runtime, cache, native_qjs)
         shutil.copy2(HERE / "materium.qml", runtime / "materium.qml")
         # Preserve native branding and live colors from Quantum's actual theme.
         path = runtime / "modules/common/Directories.qml"
@@ -120,6 +167,26 @@ def prepare(destination, cache):
         for relative in ("modules/ii/sidebarLeft/SidebarLeftContent.qml", "modules/ii/sidebarRight/SidebarRightContent.qml", "modules/ii/sidebarRight/CompactSidebarRightContent.qml"):
             path = runtime / relative
             path.write_text(path.read_text().replace("layer.enabled: root.panelVisible", "layer.enabled: Appearance.effectsEnabled && root.panelVisible"))
+        # Both IP providers use HTTPS and accept zero-degree coordinates.
+        weather = runtime / "services/Weather.qml"
+        text = weather.read_text()
+        text = text.replace("http://ip-api.com/json/?fields=lat,lon,city,regionName,countryCode", "https://ipwho.is/")
+        text = text.replace('if (data.lat && data.lon)', 'if (data.success !== false && Number.isFinite(data.latitude) && Number.isFinite(data.longitude))')
+        text = text.replace("lat: data.lat,", "lat: data.latitude,").replace("lon: data.lon,", "lon: data.longitude,")
+        text = text.replace('data.regionName ? `, ${data.regionName}`', 'data.region ? `, ${data.region}`')
+        text = text.replace('String(data.countryCode ?? "")', 'String(data.country_code ?? "")')
+        text = text.replace('id: fallbackLocator\n        command: ["curl", "-s", "--max-time", "10", "https://ipwho.is/"]',
+                            'id: fallbackLocator\n        command: ["curl", "-fsSL", "--connect-timeout", "5", "--max-time", "12", "https://ipapi.co/json/"]')
+        text = text.replace("if (data.latitude && data.longitude)", "if (Number.isFinite(data.latitude) && Number.isFinite(data.longitude))")
+        text = text.replace('["curl", "-s", "--max-time", "10", "https://ipwho.is/"]', '["curl", "-fsSL", "--connect-timeout", "5", "--max-time", "12", "https://ipwho.is/"]')
+        text = text.replace('["curl", "-s", "--max-time", "10",\n                    "https://nominatim', '["curl", "-fsSL", "-A", "QuantumBSD/2.0 (https://quantumbsd.sourceforge.io/)", "--connect-timeout", "5", "--max-time", "12",\n                    "https://nominatim')
+        text = text.replace('["curl", "-s", "--max-time", "10",\n                "https://nominatim', '["curl", "-fsSL", "-A", "QuantumBSD/2.0 (https://quantumbsd.sourceforge.io/)", "--connect-timeout", "5", "--max-time", "12",\n                "https://nominatim')
+        text = text.replace('["curl", "-s", "--max-time", "15",', '["curl", "-fsSL", "--connect-timeout", "5", "--max-time", "15",')
+        text = text.replace('console.info("[Weather] Location (fallback):", root.location.name)', 'console.info("[Weather] Location (fallback):", root.redactedLogLocationName(root.location.name))')
+        weather.write_text(text)
+        vpn = runtime / "services/Vpn.qml"
+        replace(vpn, "profilesProc.running = true", "if (root.hasNmcli) profilesProc.running = true")
+
         # The full supplied profile is retained, with platform-dependent paths fixed.
         profile_dest = destination / "profile"
         shutil.copytree(profile / "config/inir", profile_dest)
@@ -147,10 +214,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
     parser.add_argument("--cache", type=Path)
+    parser.add_argument("--native-qjs", type=Path)
     args = parser.parse_args()
     if args.cache:
         args.cache.mkdir(parents=True, exist_ok=True)
-        prepare(args.destination, args.cache)
+        prepare(args.destination, args.cache, args.native_qjs)
     else:
         with tempfile.TemporaryDirectory() as cache:
-            prepare(args.destination, Path(cache))
+            prepare(args.destination, Path(cache), args.native_qjs)

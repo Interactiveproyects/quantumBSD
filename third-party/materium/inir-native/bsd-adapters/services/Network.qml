@@ -11,7 +11,7 @@ import qs.services
 import qs.services.network
 
 /**
- * Network service with nmcli.
+ * Network service using the native FreeBSD network helper.
  */
 Singleton {
     id: root
@@ -34,7 +34,7 @@ Singleton {
 
     // NetworkManager's own check: full | limited | portal | none | unknown. Unknown (no check
     // configured, NM absent, not read yet) counts as online so nothing is hidden on a guess.
-    property string connectivity: "unknown"
+    property string connectivity: "none"
     property string simulatedConnectivity: ""
     // `inir network simulateLink "wifi 40"` stands in for NetworkManager's link state (wifi strength, searching,
     // connecting, radio off, cable, no adapter) until `off` or a restart; the probes stop writing while it holds.
@@ -99,21 +99,25 @@ Singleton {
 
     property string request: ""
     property string requestAction: ""
+    property bool scanPending: false
+    property string linkKey: ""
+    property string lastError: ""
     property var snapshot: ({ devices: [], wifiEnabled: false, networks: [], wifi: null })
     signal networkChanged()
     function update(): void { if (!status.running) status.running = true; }
     function refreshActiveNetworkDetails(): void { update(); }
     function apply(action, accessPoint, secret): void {
-        if (change.running) return;
+        if (change.running) { if (action === "scan") scanPending = true; return; }
+        lastError = "";
         requestAction = action;
         const net = snapshot.networks.find(n => n.name === accessPoint?.ssid);
         request = JSON.stringify({action: action, ssid: accessPoint?.ssid ?? "", security: net?.security ?? "", password: secret ?? ""});
         wifiConnectTarget = accessPoint;
         change.running = true;
     }
-    function enableWifi(enabled = true): void { if (wifiEnabled !== enabled) apply("toggle", null, ""); }
+    function enableWifi(enabled = true): void { if (wifiEnabled !== enabled) apply(enabled ? "enable" : "disable", null, ""); }
     function toggleWifi(): void { enableWifi(!wifiEnabled); }
-    function rescanWifi(): void { wifiScanning = true; if (wifiDevice) apply("scan", null, ""); else update(); }
+    function rescanWifi(): void { wifiScanning = wifiDevice; if (wifiDevice) apply("scan", null, ""); else update(); }
     function connectToWifiNetwork(accessPoint: WifiAccessPoint): void {
         const net = snapshot.networks.find(n => n.name === accessPoint.ssid);
         if (accessPoint.isSecure && !net?.known) { accessPoint.askingPassword = true; return; }
@@ -141,7 +145,8 @@ Singleton {
                 root.ethernet = data.devices.some(d => d.type === "wired" && d.connected);
                 root.wifiEnabled = !!data.wifiEnabled;
                 root.wifi = !!data.wifi;
-                root.wifiStatus = root.wifi ? "connected" : root.wifiEnabled ? "disconnected" : "disabled";
+                root.wifiStatus = root.wifiConnecting ? "connecting" : root.wifi ? "connected" : root.wifiEnabled ? "disconnected" : "disabled";
+                root.connectivity = data.connectivity ?? (root.ethernet || root.wifi ? "unknown" : "none");
                 root.networkName = data.wifi?.name ?? (root.ethernet ? "Ethernet" : "");
                 root.networkStrength = Math.round((data.wifi?.signalStrength ?? 0) * 100);
                 const nets = (data.networks ?? []).map(n => ({ssid:n.name,bssid:n.bssid ?? "",strength:Math.round((n.signalStrength ?? 0)*100),frequency:n.frequency ?? 0,rate:n.rate ?? "",security:n.security === "open" ? "" : n.security ?? "",active:!!n.connected}));
@@ -151,8 +156,12 @@ Singleton {
                     if (existing) existing.lastIpcObject = net;
                     else root.wifiNetworks.push(accessPointComponent.createObject(root, {lastIpcObject:net}));
                 }
-                root.wifiScanning = false;
-                root.networkChanged();
+                if (!change.running && !root.scanPending) root.wifiScanning = false;
+                const key = JSON.stringify([root.ethernet, root.wifiEnabled, root.wifiStatus, root.networkName, root.connectivity, data.defaultRoute]);
+                if (key !== root.linkKey) {
+                    root.linkKey = key;
+                    root.networkChanged();
+                }
             }
         }
     }
@@ -163,9 +172,23 @@ Singleton {
         onStarted: { write(root.request + "\n"); root.request = ""; }
         stdout: StdioCollector {
             onStreamFinished: {
-                try { const response=JSON.parse(text); if (!response.ok && root.requestAction === "connect" && root.wifiConnectTarget) root.wifiConnectTarget.askingPassword=true; } catch (_) {}
+                try {
+                    const response=JSON.parse(text);
+                    if (!response.ok) {
+                        root.lastError = response.message || Translation.tr("Network operation failed");
+                        if (root.requestAction === "connect" && root.wifiConnectTarget)
+                            root.wifiConnectTarget.askingPassword = true;
+                        Quickshell.execDetached(["notify-send", "QuantumBSD", root.lastError]);
+                    }
+                } catch (_) {}
             }
         }
-        onExited: { root.wifiScanning=false; root.wifiConnectTarget=null; root.update(); }
+        onExited: code => {
+            if (code !== 0 && !root.lastError) Quickshell.execDetached(["notify-send", "QuantumBSD", Translation.tr("Network operation failed")]);
+            root.wifiConnectTarget=null;
+            root.update();
+            if (root.scanPending) { root.scanPending=false; Qt.callLater(() => root.rescanWifi()); }
+            else root.wifiScanning=false;
+        }
     }
 }

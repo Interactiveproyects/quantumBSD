@@ -24,7 +24,8 @@ def git(directory, *args, env=None):
 
 def source_fingerprint(source):
     hashes = (git(source, "rev-parse", "HEAD:components"),
-              git(source, "rev-parse", "HEAD:packaging/build.py"))
+              git(source, "rev-parse", "HEAD:packaging/build.py"),
+              git(source, "rev-parse", "HEAD:third-party/materium/inir-native"))
     return hashlib.sha256("\n".join(hashes).encode()).hexdigest()
 
 

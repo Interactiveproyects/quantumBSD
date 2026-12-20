@@ -12,7 +12,7 @@ import tempfile
 PKG = "/usr/local/sbin/pkg-static"
 NAME = "quantum-game-bar"
 VERSION_FILE = Path("usr/local/share/quantum/game-bar-version")
-TOOLS = {"usr/local/bin/quantum-theme", "usr/local/bin/quantum-optimize", "usr/local/bin/quantum-clima", "usr/local/share/applications/quantum-clima.desktop"}
+TOOLS = {"usr/local/libexec/quantum-bsd/network", "usr/local/bin/quantum-theme", "usr/local/bin/quantum-optimize", "usr/local/bin/quantum-clima", "usr/local/share/applications/quantum-clima.desktop"}
 PREFIXES = ("usr/local/etc/xdg/quickshell/quantum/", "usr/local/share/backgrounds/quantum/")
 
 

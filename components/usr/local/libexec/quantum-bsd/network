@@ -1,0 +1,189 @@
+#!/usr/local/bin/python3.12
+"""FreeBSD network adapter for Quantum's unchanged Wi-Fi widgets.
+Passwords arrive on stdin; commands use argv and supplicant's hex SSID format.
+"""
+import hashlib, ipaddress, json, os, re, subprocess, sys, time
+
+def run(argv, check=False):
+    p = subprocess.run(argv, text=True, capture_output=True, timeout=25, env={**os.environ, 'LC_ALL':'C'})
+    if check and p.returncode:
+        raise RuntimeError(p.stderr.strip() or 'Falló la operación de red')
+    return p.stdout.strip()
+
+def interfaces():
+    return run(['/sbin/ifconfig','-l']).split()
+
+def wlan():
+    return next((n for n in interfaces() if re.fullmatch(r'wlan[0-9]+',n)), '')
+
+def cli(interface, *args, check=False):
+    binary = '/usr/local/sbin/wpa_cli' if os.path.exists('/usr/local/sbin/wpa_cli') else '/usr/sbin/wpa_cli'
+    result = run([binary,'-i',interface,*args],check)
+    if check and ('FAIL' in result or 'Could not connect' in result):
+        raise RuntimeError('El servicio Wi-Fi rechazó la operación')
+    return result
+
+def ssid_decode(s):
+    # wpa_cli escapes arbitrary bytes as \\xNN; avoid interpreting non-byte escapes.
+    buf=bytearray(); i=0
+    while i<len(s):
+        if s[i:i+2]=='\\x' and re.fullmatch('[0-9a-fA-F]{2}',s[i+2:i+4] or '!'):
+            buf.append(int(s[i+2:i+4],16)); i+=4
+        elif s[i:i+2]=='\\\\': buf.append(92); i+=2
+        else: buf.extend(s[i].encode('utf-8')); i+=1
+    return buf.decode('utf-8',errors='replace')
+
+def has_address(data):
+    for value in re.findall(r"\binet6? ([^\s%]+)", data):
+        try:
+            address = ipaddress.ip_address(value)
+            if not address.is_link_local and not address.is_loopback and not address.is_unspecified:
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def is_up(data):
+    return bool(re.search(r"flags=[^\n]*\bUP\b", data))
+
+
+def default_route():
+    for family in ("-inet", "-inet6"):
+        result = run(["/sbin/route", "-n", "get", family, "default"])
+        match = re.search(r"^\s*interface:\s*(\S+)", result, re.M)
+        if match and not match[1].startswith("lo"):
+            info = run(["/sbin/ifconfig", match[1]])
+            if is_up(info) and has_address(info) and "status: no carrier" not in info:
+                return match[1]
+    return ""
+
+
+def status():
+    devs=[]; interface=wlan(); wifi=None; networks=[]; enabled=False
+    for name in interfaces():
+        if name.startswith(('lo','pflog','bridge','tap','tun','epair')): continue
+        data=run(['/sbin/ifconfig',name]); wireless=name==interface
+        connected=is_up(data) and ('status: active' in data or 'status: associated' in data) and has_address(data)
+        devs.append({'name':name,'type':'wifi' if wireless else 'wired','connected':connected, 'hasAddress':has_address(data)})
+        if wireless: enabled=is_up(data)
+    if interface:
+        values=dict(l.split('=',1) for l in cli(interface,'status').splitlines() if '=' in l)
+        current=ssid_decode(values.get('ssid','')) if enabled and values.get('wpa_state')=='COMPLETED' else ''
+        if not current and enabled:
+            info=run(['/sbin/ifconfig',interface])
+            fallback=re.search(r'\bssid (.*?) channel ',info)
+            if fallback and 'status: associated' in info: current=fallback.group(1).strip('"')
+        known={ssid_decode(l.split('\t')[1]) for l in cli(interface,'list_networks').splitlines()[1:] if len(l.split('\t'))>=2}
+        seen={}
+        for line in cli(interface,'scan_results').splitlines()[1:]:
+            f=line.split('\t',4)
+            if len(f)!=5: continue
+            bssid,freq,signal,flags,raw=f
+            name=ssid_decode(raw)
+            if not name: continue
+            try: strength=max(0,min(100,2*(int(signal)+100)))
+            except ValueError: strength=0
+            security='enterprise' if 'EAP' in flags else 'psk' if 'PSK' in flags else 'sae' if 'SAE' in flags else 'wep' if 'WEP' in flags else 'open'
+            n={'name':name,'signalStrength':strength/100,'security':security,'connected':name==current,'known':name in known, 'bssid':bssid, 'frequency':int(freq) if freq.isdigit() else 0}
+            if name not in seen or seen[name]['signalStrength']<n['signalStrength']: seen[name]=n
+        networks=sorted(seen.values(), key=lambda n:(not n['connected'],-n['signalStrength']))
+        wifi=seen.get(current) or ({'name':current,'signalStrength':0,'connected':True} if current else None)
+    route=default_route()
+    return {'devices':devs,'interface':interface,'wifiEnabled':enabled,'wifi':wifi,'networks':networks, 'defaultRoute':route, 'connectivity':'unknown' if route else 'none'}
+
+def mutate(request):
+    if os.geteuid()!=0: raise PermissionError('Se necesitan permisos de administrador')
+    interface=wlan()
+    if not interface: raise RuntimeError('FreeBSD no detectó una interfaz Wi-Fi compatible')
+    action=request.get('action')
+    if action=='scan':
+        if not status()['wifiEnabled']: raise RuntimeError('Activá Wi-Fi antes de buscar redes')
+        cli(interface,'scan',check=True); return 'Buscando redes…'
+    if action in ('toggle','enable','disable'):
+        enabled=status()['wifiEnabled']
+        desired=not enabled if action=='toggle' else action=='enable'
+        if desired != enabled:
+            run(['/sbin/ifconfig',interface,'up' if desired else 'down'],True)
+            if desired: cli(interface,'reconnect')
+        return 'Estado de Wi-Fi actualizado'
+    if action=='disconnect': cli(interface,'disconnect',check=True); return 'Desconectado'
+    if action!='connect': raise ValueError('Acción inválida')
+    ssid=request.get('ssid',''); password=request.get('password',''); security=request.get('security','')
+    if not isinstance(ssid,str) or not 1<=len(ssid.encode())<=32: raise ValueError('SSID inválido')
+    if not isinstance(password,str): raise ValueError('Contraseña inválida')
+    previous=dict(l.split('=',1) for l in cli(interface,'status').splitlines() if '=' in l).get('id','')
+    existing=None
+    for line in cli(interface,'list_networks').splitlines()[1:]:
+        fields=line.split('\t')
+        if len(fields)>=2 and ssid_decode(fields[1])==ssid and fields[0].isdigit(): existing=fields[0]; break
+    created=False
+    if existing is not None and not password:
+        ident=existing
+    else:
+        if security not in ('open','psk','sae'): raise ValueError('Esta seguridad requiere configuración avanzada de FreeBSD')
+        if security=='psk' and not (8<=len(password.encode())<=63 or re.fullmatch('[0-9a-fA-F]{64}',password)):
+            raise ValueError('La contraseña WPA debe tener entre 8 y 63 bytes')
+        if security=='sae' and (not password or len(password.encode())>63 or any(ord(c)<32 or ord(c)==127 for c in password)):
+            raise ValueError('Contraseña WPA3 inválida')
+        ident=cli(interface,'add_network',check=True).splitlines()[-1]
+        if not ident.isdigit(): raise RuntimeError('No se pudo crear el perfil de red')
+        created=True
+        try:
+            cli(interface,'set_network',ident,'ssid',ssid.encode().hex(),check=True)
+            if security=='open': cli(interface,'set_network',ident,'key_mgmt','NONE',check=True)
+            elif security=='sae':
+                cli(interface,'set_network',ident,'key_mgmt','SAE',check=True)
+                cli(interface,'set_network',ident,'ieee80211w','2',check=True)
+                binary='/usr/local/sbin/wpa_cli' if os.path.exists('/usr/local/sbin/wpa_cli') else '/usr/sbin/wpa_cli'
+                escaped=password.replace('\\','\\\\').replace('"','\\"')
+                result=subprocess.run([binary,'-i',interface],input=f'set_network {ident} sae_password "{escaped}"\nquit\n',text=True,capture_output=True,timeout=15)
+                if result.returncode or 'FAIL' in result.stdout or 'OK' not in result.stdout: raise RuntimeError('No se pudo configurar WPA3')
+            else:
+                psk=password if re.fullmatch('[0-9a-fA-F]{64}',password) else hashlib.pbkdf2_hmac('sha1',password.encode(),ssid.encode(),4096,32).hex()
+                # The derived key is secret too: send it over stdin, never argv.
+                binary = '/usr/local/sbin/wpa_cli' if os.path.exists('/usr/local/sbin/wpa_cli') else '/usr/sbin/wpa_cli'
+                result=subprocess.run([binary,'-i',interface],input=f'set_network {ident} psk {psk}\nquit\n',text=True,capture_output=True,timeout=15)
+                if result.returncode or 'FAIL' in result.stdout or 'OK' not in result.stdout:
+                    raise RuntimeError('No se pudo guardar la clave Wi-Fi')
+                cli(interface,'set_network',ident,'key_mgmt','WPA-PSK',check=True)
+        except Exception:
+            cli(interface,'remove_network',ident); raise
+    try:
+        cli(interface,'select_network',ident,check=True)
+    except Exception:
+        if created: cli(interface,'remove_network',ident)
+        if previous.isdigit(): cli(interface,'select_network',previous)
+        raise
+    # Completion is confirmed using the real supplicant state, never guessed from command success.
+    for _ in range(20):
+        current=dict(l.split('=',1) for l in cli(interface,'status').splitlines() if '=' in l)
+        if current.get('wpa_state')=='COMPLETED' and ssid_decode(current.get('ssid',''))==ssid:
+            cli(interface,'save_config',check=True)
+            # The startup service may already have launched dhclient. Renew only
+            # this interface, never stop the wired adapter.
+            run(['/usr/sbin/service','dhclient','forcerestart',interface])
+            if not has_address(run(['/sbin/ifconfig',interface])):
+                run(['/sbin/dhclient','-b',interface])
+            for _ in range(20):
+                if has_address(run(['/sbin/ifconfig',interface])):
+                    return 'Conectado a '+ssid
+                time.sleep(1)
+            return 'Wi-Fi conectado a '+ssid+'; esperando dirección IP'
+        time.sleep(1)
+    if created: cli(interface,'remove_network',ident)
+    if previous.isdigit(): cli(interface,'select_network',previous)
+    raise RuntimeError('No se completó la conexión. Revisá la contraseña y la señal')
+
+if __name__=='__main__':
+    try:
+        if sys.argv[1:] == ['status']: print(json.dumps(status(),ensure_ascii=False))
+        elif sys.argv[1:] == ['apply']:
+            line=sys.stdin.buffer.readline(8193)
+            if len(line)>8192: raise ValueError('Solicitud demasiado larga')
+            print(json.dumps({'ok':True,'message':mutate(json.loads(line))},ensure_ascii=False))
+        elif len(sys.argv) == 3 and sys.argv[1] == 'radio' and sys.argv[2] in ('toggle', 'scan'):
+            print(json.dumps({'ok':True,'message':mutate({'action':sys.argv[2]})},ensure_ascii=False))
+        else: raise ValueError('Uso: network status | apply | radio toggle | radio scan')
+    except Exception as e:
+        print(json.dumps({'ok':False,'message':str(e)},ensure_ascii=False)); sys.exit(1)

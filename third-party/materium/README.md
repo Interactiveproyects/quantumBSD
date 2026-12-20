@@ -27,3 +27,10 @@ its pinned Material family and supplied profile. The native FreeBSD network,
 resource and audio-monitor adapters are bundled by the reproducible build recipe
 under inir-native/. QuantumBSD retains its boot media and session services.
 The earlier Materium layout remains available through the iNiR toggle.
+
+The network adapter uses FreeBSD interface and default-route information for
+iNiR's online state. Weather queries use HTTPS and existing fallback providers.
+YouTube Music uses the pinned yt-dlp universal Python archive (2026.12.12),
+native QuickJS-ng 0.18.0 compiled from source, mpv, and bounded local JSON IPC.
+An account or an external provider's access requirements are handled by the
+service's normal login and availability mechanisms.
