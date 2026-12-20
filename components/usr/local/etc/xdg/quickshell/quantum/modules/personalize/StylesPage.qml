@@ -189,6 +189,50 @@ ColumnLayout {
                 onMoved: v => Settings.set("materium", "blur", v)
             }
         }
+        OptionRow {
+            visible: Settings.materium.inirLayout
+            title: I18n.t("Barra de iNiR")
+            Segmented {
+                options: [{v: "scenic", t: "Scenic"}, {v: "islands", t: I18n.t("Islas")}, {v: "pill", t: "Pill"}]
+                value: Settings.materium.inirBarStyle || "scenic"
+                onPicked: v => Settings.set("materium", "inirBarStyle", v)
+            }
+        }
+        OptionRow {
+            visible: Settings.materium.inirLayout
+            title: I18n.t("Dock de iNiR")
+            Segmented {
+                options: [{v: "pill", t: "Pill"}, {v: "island", t: I18n.t("Isla")}, {v: "m3", t: "M3"}]
+                value: Settings.materium.inirDockStyle || "pill"
+                onPicked: v => Settings.set("materium", "inirDockStyle", v)
+            }
+        }
+        OptionRow {
+            visible: Settings.materium.inirLayout
+            title: I18n.t("Altura de la barra")
+            Slider {
+                from: 28; to: 56; step: 1
+                value: Settings.materium.inirBarHeight || 40
+                text: Math.round(_shown) + " px"
+                onMoved: v => Settings.set("materium", "inirBarHeight", v)
+            }
+        }
+        OptionRow {
+            visible: Settings.materium.inirLayout
+            title: I18n.t("Altura del dock")
+            Slider {
+                from: 32; to: 64; step: 1
+                value: Settings.materium.inirDockHeight || 40
+                text: Math.round(_shown) + " px"
+                onMoved: v => Settings.set("materium", "inirDockHeight", v)
+            }
+        }
+        PillButton {
+            visible: Shell.materiumNativeReady
+            text: I18n.t("Galería de widgets de iNiR")
+            icon: "widgets"
+            onClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/modules/materium/inir-native/runtime/materium.qml", "ipc", "call", "materiumStart", "widgets"])
+        }
         PillButton { text: I18n.t("Abrir Clima"); icon: "partly_cloudy_day"; onClicked: Weather.openApp() }
         PillButton { text: I18n.t("Fondo Cordillera"); icon: "landscape"; onClicked: Settings.set("appearance", "wallpaper", Settings.cordilleraWallpaper) }
         PillButton { text: I18n.t("Fondo Yami"); icon: "movie"; onClicked: Settings.set("appearance", "wallpaper", Settings.materiumYami) }

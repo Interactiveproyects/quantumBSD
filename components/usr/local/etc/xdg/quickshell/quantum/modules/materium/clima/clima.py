@@ -3,6 +3,7 @@
 
 import json
 import math
+import os
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -18,6 +19,7 @@ except ImportError as error:
 
 FORECAST = "https://api.open-meteo.com/v1/forecast"
 GEOCODING = "https://geocoding-api.open-meteo.com/v1/search"
+DEFAULT_CITY = {"name": "Buenos Aires", "country": "Argentina", "latitude": -34.61, "longitude": -58.38}
 MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio",
           "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
 DAYS = ("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")
@@ -120,6 +122,32 @@ class Climate(QObject):
         self.unit = "C"
         self.message = ""
         self.failed = False
+        self.config_dir = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "quantum"
+        self.city_file = self.config_dir / "clima-city.json"
+
+    def initial_forecast(self):
+        try:
+            city = json.loads(self.city_file.read_text())
+            if isinstance(city.get("name"), str) and numeric(city.get("latitude")) and numeric(city.get("longitude")):
+                self.load(city)
+                return
+        except (OSError, ValueError, AttributeError):
+            pass
+        try:
+            city_name = json.loads((self.config_dir / "settings.json").read_text()).get("lock", {}).get("city", "")
+        except (OSError, ValueError, AttributeError):
+            city_name = ""
+        if isinstance(city_name, str) and city_name.strip():
+            def consume(data):
+                results = data.get("results", [])
+                if not results:
+                    raise ValueError("Ciudad sin resultados")
+                self.load(results[0])
+            self.send(GEOCODING, {"name": city_name, "count": 1, "language": "es"}, consume,
+                      "No se pudo localizar la ciudad configurada. Buscá una ciudad para continuar.",
+                      "Buscando la ciudad configurada…")
+        else:
+            self.load(DEFAULT_CITY)
 
     def temperature(self, value, with_unit=False):
         if self.unit == "F" and numeric(value):
@@ -228,6 +256,13 @@ class Climate(QObject):
             self.data = from_service(city, data)
             self.results = []
             self.message = f"Pronóstico cargado para {city['name']}."
+            try:
+                self.config_dir.mkdir(parents=True, exist_ok=True)
+                pending = self.city_file.with_suffix(".new")
+                pending.write_text(json.dumps(city, ensure_ascii=False))
+                pending.replace(self.city_file)
+            except OSError:
+                pass
 
         self.send(FORECAST, {
             "latitude": city["latitude"], "longitude": city["longitude"],
@@ -245,7 +280,9 @@ class Climate(QObject):
 
     @pyqtSlot()
     def refresh(self):
-        if not self.data["demo"]:
+        if self.data["demo"]:
+            self.initial_forecast()
+        else:
             self.load(self.data["city"])
 
     @pyqtSlot()
@@ -277,6 +314,7 @@ def main():
     engine.load(QUrl.fromLocalFile(str(base / "Clima.qml")))
     if not engine.rootObjects():
         raise SystemExit("No se pudo abrir la ventana de Clima.")
+    climate.initial_forecast()
     return app.exec()
 
 

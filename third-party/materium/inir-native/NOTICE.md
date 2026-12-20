@@ -29,3 +29,17 @@ El shader `LiquidGlass.frag` y su compilación QSB provienen de iNiR
 ## Contacto
 
 - GitHub: https://github.com/Elvislrd
+
+## Integración de Materium en QuantumBSD
+
+La forma Materium usa el runtime de iNiR sobre Wayfire, con el perfil del usuario
+en un directorio separado. Las opciones del compositor Niri del archivo KDL
+se adaptan a los controles nativos de QuantumBSD: ventanas y espacios de
+trabajo, mouse y touchpad, cursores, pantalla y barra. Se conservan los atajos
+y servicios de la sesión QuantumBSD. Los comandos de arranque de Niri, el
+agente de autenticación de Linux y las rutas de systemd, cgroups y entornos
+Python de Arch no se ejecutan en FreeBSD.
+
+El perfil actualizado corrige los imports de widgets para iNiR 3.2 y usa el
+fondo elegido en QuantumBSD. La migración actualiza también los widgets
+instalados previamente sin reemplazar las preferencias del usuario.

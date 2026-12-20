@@ -14,7 +14,7 @@ Singleton {
     property alias materium: adapter.materium
     readonly property string cordilleraWallpaper: Quickshell.shellDir + "/assets/materium/cordillera.jpg"
     readonly property string materiumYami: (Quickshell.env("QUANTUM_WALLPAPERS") || "/usr/local/share/backgrounds/quantum") + "/animados/materium-yami.mp4"
-    readonly property var materiumDefaults: ({inirLayout: true, homeCenter: true, clock: true, date: true, clockGlass: false, clockScale: 1.0, weather: true, media: true, resources: true, battery: true, blur: 0.78, depth: true, foreground: "", extraCards: true, clockBlur: 0.64, sharedFeatures: false})
+    readonly property var materiumDefaults: ({inirLayout: true, inirBarStyle: "", inirDockStyle: "", inirBarHeight: 0, inirDockHeight: 0, inirStartMode: "overview", inirAllApps: false, homeCenter: true, clock: true, date: true, clockGlass: false, clockScale: 1.0, weather: true, media: true, resources: true, battery: true, blur: 0.78, depth: true, foreground: "", extraCards: true, clockBlur: 0.64, sharedFeatures: false})
 
     property alias appearance: adapter.appearance
     property alias windows: adapter.windows
@@ -455,6 +455,12 @@ Singleton {
             }
             property JsonObject materium: JsonObject {
                 property bool inirLayout: root.materiumDefaults.inirLayout
+                property string inirBarStyle: root.materiumDefaults.inirBarStyle
+                property string inirDockStyle: root.materiumDefaults.inirDockStyle
+                property int inirBarHeight: root.materiumDefaults.inirBarHeight
+                property int inirDockHeight: root.materiumDefaults.inirDockHeight
+                property string inirStartMode: root.materiumDefaults.inirStartMode
+                property bool inirAllApps: root.materiumDefaults.inirAllApps
                 property bool homeCenter: root.materiumDefaults.homeCenter
                 property bool clock: root.materiumDefaults.clock
                 property bool date: root.materiumDefaults.date

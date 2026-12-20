@@ -190,6 +190,11 @@ def prepare(destination, cache, native_qjs=None):
         # The full supplied profile is retained, with platform-dependent paths fixed.
         profile_dest = destination / "profile"
         shutil.copytree(profile / "config/inir", profile_dest)
+        # Apply the supplied archive's compatibility corrections to new profiles.
+        launcher = HERE.parents[2] / "components/usr/local/etc/xdg/quickshell/quantum/modules/materium"
+        sys.path.insert(0, str(launcher))
+        from importlib import import_module
+        import_module("launch-inir").migrate_widgets(profile_dest)
         file = profile_dest / "config.json"
         data = json.loads(file.read_text())
         data["conflictKiller"] = {"autoKillNotificationDaemons": False, "autoKillTrays": False}
@@ -205,6 +210,11 @@ def prepare(destination, cache, native_qjs=None):
         data["enabledPanels"] = ["iiBar", "iiBackground", "iiControlPanel", "iiDock", "iiDashboard", "iiMediaControls", "iiOverview", "iiSidebarLeft", "iiSidebarRight"]
         data["background"]["widgets"]["custom"]["inircam-widget"]["enable"] = False
         data["background"]["widgets"]["customImage"]["path"] = ""
+        data["background"]["widgets"]["customImage"]["folder"] = ""
+        data["overlay"]["floatingImage"]["imageSource"] = ""
+        data["ytmusic"]["connected"] = False
+        data["ytmusic"]["cookiesPath"] = ""
+        data["hotspot"].pop("password", None)
         file.write_text(json.dumps(data, ensure_ascii=False))
         shutil.copy2(HERE / "LICENSE", destination / "LICENSE")
         shutil.copy2(HERE / "NOTICE.md", destination / "NOTICE.md")

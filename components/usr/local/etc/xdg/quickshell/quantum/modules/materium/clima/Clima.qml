@@ -284,7 +284,6 @@ Controls.ApplicationWindow {
                             Copy { text: window.snapshot.time; color: window.muted; font.pixelSize: 12 }
                             Action {
                                 text: "Actualizar"
-                                visible: !window.snapshot.demo
                                 enabled: !window.snapshot.busy
                                 onClicked: climate.refresh()
                             }

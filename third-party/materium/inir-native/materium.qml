@@ -129,6 +129,27 @@ ShellRoot {
 
     IpcHandler {
         target: "quantumMaterium"
+        function configureAppearance(options: string): void {
+            const v = JSON.parse(options);
+            const values = {};
+            if (["scenic", "islands", "pill"].includes(v.barStyle))
+                values["material.bar.appearanceStyle"] = v.barStyle;
+            if (["pill", "island", "m3"].includes(v.dockStyle))
+                values["material.dock.style"] = v.dockStyle;
+            if (v.barHeight >= 28 && v.barHeight <= 56)
+                values["material.bar.height"] = v.barHeight;
+            if (v.dockHeight >= 32 && v.dockHeight <= 64)
+                values["material.dock.height"] = v.dockHeight;
+            Config.setNestedValues(values);
+            MateriumStart.configure(v.menu === "island" ? "island" : "overview", v.allApps === true);
+            MateriumStart.glassStrength = Math.max(0, Math.min(1, Number(v.glass) || 0));
+        }
+        function appearanceStatus(): string {
+            return JSON.stringify({bar: Config.options.material.bar.appearanceStyle,
+                dock: Config.options.material.dock.style, barHeight: Config.options.material.bar.height,
+                dockHeight: Config.options.material.dock.height, menu: MateriumStart.mode,
+                allApps: Config.options.overview.allAppsGrid, glass: MateriumStart.glassStrength});
+        }
         function launcher(): void { MateriumStart.toggle(Quickshell.screens[0]?.name ?? ""); }
         function control(): void { GlobalStates.controlPanelOpen = !GlobalStates.controlPanelOpen; }
         function music(): void { GlobalStates.mediaControlsOpen = !GlobalStates.mediaControlsOpen; }

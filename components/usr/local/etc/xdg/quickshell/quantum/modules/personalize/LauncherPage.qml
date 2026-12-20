@@ -17,6 +17,27 @@ ColumnLayout {
         }
     }
 
+    Group {
+        visible: Parts.shell === "materium" && Settings.materium.inirLayout
+        title: I18n.t("Menú Inicio de Materium")
+        OptionRow {
+            title: I18n.t("Forma")
+            Segmented {
+                options: [{v: "overview", t: I18n.t("Vista general")}, {v: "island", t: I18n.t("Isla")}]
+                value: Settings.materium.inirStartMode
+                onPicked: v => Settings.set("materium", "inirStartMode", v)
+            }
+        }
+        OptionRow {
+            visible: Settings.materium.inirStartMode === "overview"
+            title: I18n.t("Mostrar todas las aplicaciones")
+            Toggle {
+                checked: Settings.materium.inirAllApps
+                onToggled: v => Settings.set("materium", "inirAllApps", v)
+            }
+        }
+    }
+
     // ------------------------------------------------------------ menú de apps
     Group {
         visible: !Serp.on

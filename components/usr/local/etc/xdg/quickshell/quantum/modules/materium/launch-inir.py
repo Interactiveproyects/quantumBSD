@@ -12,6 +12,23 @@ ROOT = HERE / "inir-native"
 SHELL = HERE.parent.parent / "shell.qml"
 
 
+def migrate_widgets(profile):
+    """Repair legacy imports without replacing the user's widget configuration."""
+    for widget in (profile / "widgets").glob("*/*.qml"):
+        if widget.is_symlink() or not widget.is_file():
+            continue
+        original = widget.read_text()
+        updated = original.replace("import qs.modules.background.widgets\n",
+                                   "import qs.modules.shared.background.widgets\n")
+        if widget.name == "Lyrics.qml":
+            updated = updated.replace("accentInk: CavaTheme.spectrumTone\n",
+                                      "accentInk: CavaTheme.spectrumTone ?? Appearance.colors.colPrimary\n")
+        if updated != original:
+            pending = widget.with_suffix(".qml.new")
+            pending.write_text(updated)
+            pending.replace(widget)
+
+
 def main():
     runtime = ROOT / "runtime/materium.qml"
     if not runtime.is_file():
@@ -31,6 +48,7 @@ def main():
             shutil.rmtree(pending)
         shutil.copytree(ROOT / "profile", pending)
         pending.rename(profile)
+    migrate_widgets(profile)
     legacy = root / "illogical-impulse"
     if not legacy.exists():
         legacy.symlink_to("inir", target_is_directory=True)

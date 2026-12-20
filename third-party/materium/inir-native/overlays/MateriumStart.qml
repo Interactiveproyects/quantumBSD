@@ -59,8 +59,9 @@ Singleton {
 
     function openSettings(key: string): void {
         const pages = {
-            niri: "niri", compositor: "niri", keybinds: "niri", binds: "niri",
-            shortcuts: "niri", "workspace-strip": "niri",
+            niri: "windows", compositor: "windows", keybinds: "windows", binds: "windows",
+            shortcuts: "windows", "workspace-strip": "bar", input: "input",
+            cursor: "cursors", display: "display", bar: "bar", dock: "bar",
             wallpaper: "colors", appearance: "colors", launcher: "launcher", widgets: "desktop",
             desktop: "desktop", system: "profile"
         };
@@ -69,7 +70,7 @@ Singleton {
         GlobalStates.sidebarRightOpen = false;
         pillHost?.close();
         Quickshell.execDetached(["qs", "-p", Quickshell.env("MATERIUM_QUANTUM_SHELL"),
-            "ipc", "call", "shell", "personalizePage", pages[key] ?? "shell-shape"]);
+            "ipc", "call", "shell", "personalizePage", pages[key] ?? "styles"]);
     }
 
     function openWallpaperPicker(): void {
