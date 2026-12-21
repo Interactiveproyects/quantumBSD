@@ -12,6 +12,12 @@ mkdir "$work/repos" "$work/db" "$work/installed"
 # native executable, so provide the base runtime library it normally sees.
 mkdir -p "$work/installed/lib" "$work/installed/libexec" "$work/installed/var/run"
 cp /lib/libc.so.7 /lib/libm.so.5 /lib/libthr.so.3 "$work/installed/lib/"
+# The Rust InnerTube executable uses FreeBSD's base unwinding library.
+if [ -f /lib/libgcc_s.so.1 ]; then
+    cp /lib/libgcc_s.so.1 "$work/installed/lib/"
+else
+    cp /usr/lib/libgcc_s.so.1 "$work/installed/lib/"
+fi
 cp /libexec/ld-elf.so.1 "$work/installed/libexec/"
 if [ -f /var/run/ld-elf.so.hints ]; then
     cp /var/run/ld-elf.so.hints "$work/installed/var/run/"
