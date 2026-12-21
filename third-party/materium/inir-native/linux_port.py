@@ -143,6 +143,47 @@ def wire_desktop_overlay(runtime):
     palette.write_text(source.replace("pre_process() {", "pre_process() {\n    local GSETTINGS_BACKEND=memory\n    export GSETTINGS_BACKEND", 1))
 
 
+def wire_desktop_glass(runtime):
+    menu = runtime / "modules/common/widgets/ContextMenu.qml"
+    source = menu.read_text()
+    marker = "        GlassBackground {\n            id: realContent"
+    if marker not in source:
+        raise ValueError("No se encontró la superficie del menú de iNiR.")
+    menu.write_text(source.replace(marker, "        MateriumGlass {\n            id: realContent", 1))
+
+    background = runtime / "modules/shared/background/Background.qml"
+    source = background.read_text()
+    marker = '                    { text: Translation.tr("Edit widgets"), iconName: "edit", monochromeIcon: true,'
+    if marker not in source:
+        raise ValueError("No se encontró el menú del escritorio de iNiR.")
+    source = source.replace(marker, '                    { text: "Widgets de iNiR", iconName: "widgets", monochromeIcon: true,\n'
+        '                        action: () => { GlobalStates.setWidgetEditMode(true); GlobalStates.widgetSearchOpen = true } },\n'
+        + marker, 1)
+    background.write_text(source)
+
+
+    plate = runtime / "modules/shared/background/widgets/WidgetPlate.qml"
+    source = plate.read_text()
+    source = source.replace("    property bool glass: false", """    readonly property bool materiumLiquid: root.backed && MateriumStart.glassStrength > 0
+        && Appearance.effectsEnabled
+    property bool glass: root.materiumLiquid""", 1)
+    source = source.replace("    property bool liquid: false", "    property bool liquid: root.materiumLiquid", 1)
+    source = source.replace('color: root.backed ? root.flatFill : "transparent"',
+                            'color: root.backed && !root.liquid ? root.flatFill : "transparent"', 1)
+    source = source.replace("blur: Math.min(64, LiquidStyle.blur * (root.surface.widget?.blurStrength ?? 1))",
+                            "blur: Math.min(24, root.materiumLiquid ? 13 * MateriumStart.glassStrength : LiquidStyle.blur * (root.surface.widget?.blurStrength ?? 1))", 1)
+    plate.write_text(source)
+
+    material = runtime / "modules/ii/widgets/MaterialWidgetPlate.qml"
+    source = material.read_text()
+    source = source.replace("    glass: !plate.island", "    glass: plate.materiumLiquid || (!plate.island", 1)
+    source = source.replace("&& (!plate.editorial || Appearance.editorial.glassActive)",
+                            "&& (!plate.editorial || Appearance.editorial.glassActive))", 1)
+    source = source.replace('    liquid: plate.dialect === "aurora" && Appearance.liquidEverywhere',
+                            '    liquid: plate.materiumLiquid || (plate.dialect === "aurora" && Appearance.liquidEverywhere)', 1)
+    material.write_text(source)
+
+
 def wire_search_glass(runtime):
     overview = runtime / "modules/shared/overview"
     search = overview / "SearchWidget.qml"

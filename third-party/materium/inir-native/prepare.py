@@ -145,6 +145,7 @@ def prepare(destination, cache, native_qjs=None):
         linux_port.wire_quantum_controls(runtime)
         linux_port.wire_search_glass(runtime)
         linux_port.wire_desktop_overlay(runtime)
+        linux_port.wire_desktop_glass(runtime)
         linux_port.wire_media_glass(runtime)
         linux_port.wire_spotify(runtime)
         merge(HERE / "bsd-adapters", runtime)

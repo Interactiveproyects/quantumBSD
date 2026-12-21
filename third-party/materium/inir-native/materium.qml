@@ -76,6 +76,7 @@ ShellRoot {
         function widgets(): void {
             MateriumStart.close();
             GlobalStates.setWidgetEditMode(true);
+            GlobalStates.widgetSearchOpen = true;
         }
         function wallpaper(path: string): void { MateriumStart.wallpaper(path); }
         function configureGlass(strength: real): void { MateriumStart.glassStrength = strength; }
