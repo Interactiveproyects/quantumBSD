@@ -43,3 +43,8 @@ Python de Arch no se ejecutan en FreeBSD.
 El perfil actualizado corrige los imports de widgets para iNiR 3.2 y usa el
 fondo elegido en QuantumBSD. La migración actualiza también los widgets
 instalados previamente sin reemplazar las preferencias del usuario.
+
+El motor de navegación YouTube Music usa los módulos InnerTube, net y ytmusic_auth
+de [inir-accel](https://github.com/snowarch/inir-accel) (Hikari, LGPL-3.0-only),
+compilados nativamente para FreeBSD. La receta fija la revisión y verifica
+la descarga. La reproducción emplea el mpv y yt-dlp ya integrados.

@@ -286,9 +286,7 @@ PanelWindow {
         { type: "clock", i: "schedule", t: I18n.t("Reloj") }, { type: "weather", i: "partly_cloudy_day", t: I18n.t("Clima") },
         { type: "notes", i: "sticky_note_2", t: I18n.t("Notas") }, { type: "sysmon", i: "monitoring", t: I18n.t("Uso del PC") }]
     function addWidget(type: string, x: real, y: real): void {
-        const list = (Settings.appearance.desktopWidgets ?? []).slice();
-        list.push({ id: type + Date.now(), type: type, x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)), text: "" });
-        Settings.set("appearance", "desktopWidgets", list);
+        Shell.addQuantumWidget(type, x, y);
     }
     function removeWidget(id: string): void {
         Settings.set("appearance", "desktopWidgets", (Settings.appearance.desktopWidgets ?? []).filter(o => o.id !== id));
@@ -395,10 +393,11 @@ PanelWindow {
                     { i: "create_new_folder", t: I18n.t("Carpeta"), f: () => Desktop.newFolder() },
                     { i: "description", t: I18n.t("Documento de texto"), f: () => Desktop.newTextFile() }] },
                 ...(Shell.materiumNativeReady ? [
-                    { i: "widgets", t: I18n.t("Widgets de iNiR"), f: () => Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/modules/materium/inir-native/runtime/materium.qml", "ipc", "call", "materiumStart", "widgets"]) }
-                ] : []),
-                { i: "widgets", t: I18n.t("Widgets"), sub: win.widgetTypes.map(o => ({ i: o.i, t: o.t,
-                    f: () => win.addWidget(o.type, win.menuAt.x / Math.max(1, win.width - 260), win.menuAt.y / Math.max(1, win.height - 200)) })) },
+                    { i: "widgets", t: I18n.t("Widgets"), f: () => Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/modules/materium/inir-native/runtime/materium.qml", "ipc", "call", "materiumStart", "widgets"]) }
+                ] : [
+                    { i: "widgets", t: I18n.t("Widgets"), sub: win.widgetTypes.map(o => ({ i: o.i, t: o.t,
+                        f: () => win.addWidget(o.type, win.menuAt.x / Math.max(1, win.width - 260), win.menuAt.y / Math.max(1, win.height - 200)) })) }
+                ]),
                 { sep: true },
                 { i: "terminal", t: I18n.t("Abrir en Terminal"), f: () => Desktop.openTerminal() },
                 { i: "folder_open", t: I18n.t("Abrir la carpeta Escritorio"), f: () => Desktop.open(Desktop.dir, false) },

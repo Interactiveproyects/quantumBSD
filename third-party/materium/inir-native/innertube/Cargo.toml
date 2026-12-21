@@ -1,0 +1,17 @@
+[package]
+name = "quantum-innertube"
+version = "0.1.0"
+edition = "2024"
+license = "LGPL-3.0-only"
+
+[[bin]]
+name = "quantum-innertube"
+path = "src/main.rs"
+
+[dependencies]
+regex = "=1.13.1"
+serde_json = "=1.0.154"
+rusqlite = { version = "=0.44.0", features = ["bundled"] }
+
+[profile.release]
+strip = "debuginfo"

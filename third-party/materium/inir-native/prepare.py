@@ -24,6 +24,7 @@ ARCHIVES = {
     "waffle-2.34.46.tar.gz": ("https://github.com/snowarch/inir-hub/releases/download/packages/waffle-2.34.46.tar.gz", "c08a98ae8b8193ddfec5fcdb65d4bf0294517aa5effb945a433dd54995d459aa"),
 }
 MUSIC_ARCHIVES = {
+    "inir-accel.tar.gz": ("https://codeload.github.com/snowarch/inir-accel/tar.gz/16624d37ff53374a9e5687cebfca4bdfa691c144", "e6dae408737646392880fefc6c9eb974ec3992ce187a323e044489a89f82e296"),
     "yt-dlp": ("https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp", "64dc23fcd1838b1c085d20b4e60c63add7d8847f93348f58f28dc91ddf9a07cf"),
     "quickjs.tar.gz": ("https://codeload.github.com/quickjs-ng/quickjs/tar.gz/refs/tags/v0.18.0", "28bcd89aa3683fd2a946537e5ce3f11cc46b5cbf3383c7561aaef3df5ff9f1dd"),
 }
@@ -76,7 +77,32 @@ def replace(path, old, new):
     path.write_text(text.replace(old, new, 1))
 
 
-def prepare_music(runtime, cache, native_qjs=None):
+def prepare_innertube(runtime, cache, native_innertube):
+    from importlib.util import spec_from_file_location, module_from_spec
+    recipe = HERE / "innertube/assemble.py"
+    spec = spec_from_file_location("innertube_assemble", recipe)
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    tools = runtime / "scripts/native-tools"
+    with tempfile.TemporaryDirectory() as work:
+        work = Path(work)
+        unpack(archive("inir-accel.tar.gz", cache), work)
+        upstream = next(work.glob("inir-accel-*"))
+        shutil.copy2(upstream / "LICENSE", tools / "InnerTube-LICENSE")
+        if native_innertube:
+            shutil.copy2(native_innertube, tools / "quantum-innertube")
+        else:
+            if not sys.platform.startswith("freebsd"):
+                raise RuntimeError("Build InnerTube on FreeBSD or supply --native-innertube")
+            build = work / "build"
+            module.assemble(upstream, build)
+            subprocess.run(["cargo", "build", "--locked", "--release"], cwd=build, check=True)
+            shutil.copy2(build / "target/release/quantum-innertube", tools / "quantum-innertube")
+    (tools / "quantum-innertube").chmod(0o755)
+    (runtime / "scripts/innertube-runtime.sh").chmod(0o755)
+
+
+def prepare_music(runtime, cache, native_qjs=None, native_innertube=None):
     tools = runtime / "scripts/native-tools"
     tools.mkdir(parents=True)
     shutil.copy2(archive("yt-dlp", cache), tools / "yt-dlp")
@@ -96,6 +122,10 @@ def prepare_music(runtime, cache, native_qjs=None):
         shutil.copy2(source / "LICENSE", tools / "QuickJS-LICENSE")
     (tools / "qjs").chmod(0o755)
     (runtime / "scripts/yt-dlp-runtime.sh").chmod(0o755)
+    prepare_innertube(runtime, cache, native_innertube)
+    home = runtime / "modules/ii/sidebarLeft/innertune/InnerTuneHome.qml"
+    home.write_text(home.read_text().replace("YT Music runtime unavailable. Run inir doctor, then tap to retry.",
+                                            "No se pudo iniciar YouTube Music. Tocá para reintentar."))
     music = runtime / "services/YtMusic.qml"
     text = music.read_text()
     for prop in ("time-pos", "duration", "pause", "eof-reached"):
@@ -113,10 +143,40 @@ def prepare_music(runtime, cache, native_qjs=None):
     if count != 1:
         raise ValueError("Unexpected YouTube Music dependency probe")
     text = text.replace("YT Music runtime unavailable. Run inir doctor.", "YouTube Music runtime unavailable")
+    text = text.replace('    function search(query, filter): void {', """    property string pendingSearchQuery: ""
+    property string pendingSearchFilter: "songs"
+    function retryPendingSearch(): void {
+        if (!root.pendingSearchQuery || (!root.available && !InnerTube.available)) return
+        const query = root.pendingSearchQuery
+        const filter = root.pendingSearchFilter
+        root.pendingSearchQuery = ""
+        Qt.callLater(() => root.search(query, filter))
+    }
+    onAvailableChanged: root.retryPendingSearch()
+
+    function search(query, filter): void {""", 1)
+    text = text.replace("            if (!_checkAvailability.running) _checkAvailability.running = true\n            return",
+                        """            root.pendingSearchQuery = query.trim()
+            root.pendingSearchFilter = filter || "songs"
+            root.searching = true
+            InnerTube.ensureInitialized()
+            if (!_checkAvailability.running) _checkAvailability.running = true
+            return""", 1)
+    text = text.replace("        target: InnerTube\n        function onConnectingChanged()",
+                        "        target: InnerTube\n        function onAvailableChanged() { root.retryPendingSearch() }\n        function onConnectingChanged()", 1)
+    text = text.replace('        target: "ytmusic"\n', """        target: "ytmusic"
+        function search(query: string): void { root.search(query, "songs"); }
+        function playResult(index: int): void { root.playFromSearch(index); }
+        function status(): string {
+            return JSON.stringify({available: root.available, browsing: InnerTube.available,
+                searching: root.searching, results: root.searchResults.length, playing: root.isPlaying,
+                videoId: root.currentVideoId, error: root.error || InnerTube.error});
+        }
+""", 1)
     music.write_text(text)
 
 
-def prepare(destination, cache, native_qjs=None):
+def prepare(destination, cache, native_qjs=None, native_innertube=None):
     destination.mkdir(parents=True)
     with tempfile.TemporaryDirectory() as temp:
         temp = Path(temp)
@@ -146,10 +206,11 @@ def prepare(destination, cache, native_qjs=None):
         linux_port.wire_search_glass(runtime)
         linux_port.wire_desktop_overlay(runtime)
         linux_port.wire_desktop_glass(runtime)
+        linux_port.wire_quantum_widgets(runtime)
         linux_port.wire_media_glass(runtime)
         linux_port.wire_spotify(runtime)
         merge(HERE / "bsd-adapters", runtime)
-        prepare_music(runtime, cache, native_qjs)
+        prepare_music(runtime, cache, native_qjs, native_innertube)
         shutil.copy2(HERE / "materium.qml", runtime / "materium.qml")
         # Preserve native branding and live colors from Quantum's actual theme.
         path = runtime / "modules/common/Directories.qml"
@@ -226,10 +287,11 @@ if __name__ == "__main__":
     parser.add_argument("destination", type=Path)
     parser.add_argument("--cache", type=Path)
     parser.add_argument("--native-qjs", type=Path)
+    parser.add_argument("--native-innertube", type=Path)
     args = parser.parse_args()
     if args.cache:
         args.cache.mkdir(parents=True, exist_ok=True)
-        prepare(args.destination, args.cache, args.native_qjs)
+        prepare(args.destination, args.cache, args.native_qjs, args.native_innertube)
     else:
         with tempfile.TemporaryDirectory() as cache:
-            prepare(args.destination, Path(cache), args.native_qjs)
+            prepare(args.destination, Path(cache), args.native_qjs, args.native_innertube)

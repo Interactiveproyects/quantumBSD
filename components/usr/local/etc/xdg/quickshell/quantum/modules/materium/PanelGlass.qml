@@ -7,6 +7,8 @@ import "inir/vidrio" as Inir
 Item {
     id: root
     property real radius: 16
+    property color surfaceColor: Theme.materiumChrome
+    property color highlightColor: Theme.materiumInk
     required property point position
     required property size screenSize
     readonly property bool software: Quickshell.env("QUANTUM_GRAPHICS_MODE") === "pixman" || Quickshell.env("QT_QUICK_BACKEND") === "software"
@@ -29,8 +31,8 @@ Item {
                 position: root.position
                 screenSize: root.screenSize
                 radius: root.radius
-                surface: Theme.materiumChrome
-                highlight: Theme.materiumInk
+                surface: root.surfaceColor
+                highlight: root.highlightColor
                 light: !Theme.dark
                 amount: Settings.materium.blur
             }
@@ -39,8 +41,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: root.radius
-        color: Theme.alpha(Theme.materiumChrome, root.glass ? 0.24 : Settings.appearance.glass.panels ? Math.max(.82, Theme.glassOpacity("panels")) : 0.97)
-        border.color: Theme.alpha(Theme.materiumInk, 0.58)
+        color: Theme.alpha(root.surfaceColor, root.glass ? 0.24 : Settings.appearance.glass.panels ? Math.max(.82, Theme.glassOpacity("panels")) : 0.97)
+        border.color: Theme.alpha(root.highlightColor, 0.58)
         border.width: 1
     }
 }

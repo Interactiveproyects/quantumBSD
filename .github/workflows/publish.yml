@@ -52,7 +52,7 @@ jobs:
           disable-cache: true
           envs: QBSD_VERSION
           prepare: |
-            env ASSUME_ALWAYS_YES=yes pkg install -y python312
+            env ASSUME_ALWAYS_YES=yes pkg install -y python312 rust
           run: |
             set -eu
             trap 'unlink .publish-private/repository.pem 2>/dev/null || true' EXIT

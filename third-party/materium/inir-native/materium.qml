@@ -81,6 +81,7 @@ ShellRoot {
         function wallpaper(path: string): void { MateriumStart.wallpaper(path); }
         function configureGlass(strength: real): void { MateriumStart.glassStrength = strength; }
         function spotify(): string { return MateriumSpotify.showPanel(); }
+        function youtube(): string { return MateriumSpotify.showYoutubePanel(); }
         function status(): string {
             if (GlobalStates.overviewOpen) return "overview";
             if (MateriumStart.islandOutput !== "" || MateriumStart.pillHost?.openSurface === "launcher") return "island";

@@ -32,6 +32,11 @@ Singleton {
         }
     }
 
+    function showYoutubePanel(): string {
+        root.source = "youtube";
+        return DevNavigation.request("sidebar-left/ytmusic");
+    }
+
     function showPanel(): string {
         root.source = "spotify";
         return DevNavigation.request("sidebar-left/ytmusic");

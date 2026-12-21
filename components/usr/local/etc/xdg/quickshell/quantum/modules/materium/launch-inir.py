@@ -72,6 +72,7 @@ def main():
                XDG_DATA_HOME=str(data),
                XDG_DATA_DIRS=f"{data_home}:{os.environ.get('XDG_DATA_DIRS', '/usr/local/share:/usr/share')}",
                MATERIUM_QUANTUM_SHELL=str(SHELL),
+               MATERIUM_QUANTUM_SETTINGS=str(config_home / "quantum/settings.json"),
                MATERIUM_INIR_SHOW_BAR="1", MATERIUM_INIR_SHOW_DOCK="1", MATERIUM_INIR_SHOW_WIDGETS="1",
                QBSD_QUANTUM_COLORS=str(state_home / "quantum/colors.json"))
     for key in ("QS_CONFIG_PATH", "QS_CONFIG_NAME"):

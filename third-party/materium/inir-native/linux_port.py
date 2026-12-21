@@ -156,7 +156,7 @@ def wire_desktop_glass(runtime):
     marker = '                    { text: Translation.tr("Edit widgets"), iconName: "edit", monochromeIcon: true,'
     if marker not in source:
         raise ValueError("No se encontró el menú del escritorio de iNiR.")
-    source = source.replace(marker, '                    { text: "Widgets de iNiR", iconName: "widgets", monochromeIcon: true,\n'
+    source = source.replace(marker, '                    { text: "Widgets", iconName: "widgets", monochromeIcon: true,\n'
         '                        action: () => { GlobalStates.setWidgetEditMode(true); GlobalStates.widgetSearchOpen = true } },\n'
         + marker, 1)
     background.write_text(source)
@@ -182,6 +182,61 @@ def wire_desktop_glass(runtime):
     source = source.replace('    liquid: plate.dialect === "aurora" && Appearance.liquidEverywhere',
                             '    liquid: plate.materiumLiquid || (plate.dialect === "aurora" && Appearance.liquidEverywhere)', 1)
     material.write_text(source)
+
+
+def wire_quantum_widgets(runtime):
+    panel = runtime / "modules/ii/edit/MaterialEditPanel.qml"
+    source = panel.read_text()
+    marker = "                return list\n            }"
+    if marker not in source:
+        raise ValueError("No se encontró la galería de widgets de Materium.")
+    source = source.replace(marker, """                for (const entry of MateriumStart.quantumWidgetEntries)
+                    list.push(materialFace.prepare(Object.assign({}, entry)))
+                return list
+            }""", 1)
+    # The iNiR history owns its own widgets. Quantum's notes and other widgets
+    # retain their original per-widget removal and persisted data.
+    source = source.replace("if (shelf.enabledOf(entry.key))",
+                             "if (!MateriumStart.isQuantumWidget(entry.key) && shelf.enabledOf(entry.key))", 1)
+    source = source.replace("shelf.entries.some(entry => shelf.enabledOf(entry.key))",
+                             "shelf.entries.some(entry => !MateriumStart.isQuantumWidget(entry.key) && shelf.enabledOf(entry.key))", 1)
+    panel.write_text(source)
+    shelf = runtime / "modules/shared/background/edit/WidgetShelf.qml"
+    source = shelf.read_text()
+    source = source.replace("keys: root.entries.map(entry => entry.key)", "keys: root.entries.map(entry => entry.key).filter(key => !MateriumStart.isQuantumWidget(key))", 1)
+    source = source.replace("    function enabledOf(key: string): bool {",
+                             "    function enabledOf(key: string): bool {\n        if (MateriumStart.isQuantumWidget(key)) return MateriumStart.quantumWidgetEnabled(key)", 1)
+    source = source.replace("    function use(tile: Item): void {", """    function use(tile: Item): void {
+        if (MateriumStart.isQuantumWidget(tile.key)) {
+            if (!tile.on) {
+                const index = MateriumStart.quantumWidgetEntries.findIndex(entry => entry.key === tile.key)
+                MateriumStart.addQuantumWidget(tile.key, index % 2 === 0 ? 0.22 : 0.68, index < 2 ? 0.18 : 0.62)
+            }
+            return
+        }""", 1)
+    source = source.replace("    function putBack(tile: Item): void {", """    function putBack(tile: Item): void {
+        if (MateriumStart.isQuantumWidget(tile.key)) {
+            if (tile.on) MateriumStart.removeQuantumWidget(tile.key)
+            return
+        }""", 1)
+    source = source.replace('        DesktopArrange.begin(root.outputName, root.outputName + "::" + tile.key)',
+                             '        if (!MateriumStart.isQuantumWidget(tile.key)) DesktopArrange.begin(root.outputName, root.outputName + "::" + tile.key)', 1)
+    source = source.replace("    function planCarry(): void {", """    function planCarry(): void {
+        if (root.carried && MateriumStart.isQuantumWidget(root.carried.key)) return""", 1)
+    source = source.replace("    function drop(): void {\n        const tile = root.carried", """    function drop(): void {
+        const tile = root.carried
+        if (tile && MateriumStart.isQuantumWidget(tile.key)) {
+            if (root.overCard) MateriumStart.addQuantumWidget(tile.key,
+                (root.carryAt.x - root.cardRect.x) / Math.max(1, root.cardRect.width),
+                (root.carryAt.y - root.cardRect.y) / Math.max(1, root.cardRect.height))
+            ghost.ride = false
+            ghost.visible = false
+            root.carried = null
+            return
+        }""", 1)
+    source = source.replace("readonly property string pictureUrl: portraits.url(tile.key)",
+                             'readonly property string pictureUrl: MateriumStart.isQuantumWidget(tile.key) ? "" : portraits.url(tile.key)', 1)
+    shelf.write_text(source)
 
 
 def wire_search_glass(runtime):

@@ -185,8 +185,37 @@ Singleton {
         if (job && !job.activated) job.activate();
     }
 
+    function addQuantumWidget(type: string, x: real, y: real): void {
+        if (!["clock", "weather", "notes", "sysmon"].includes(type)) return;
+        const widgets = (Settings.appearance.desktopWidgets ?? []).slice();
+        widgets.push({id: type + Date.now(), type: type,
+            x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)), text: ""});
+        Settings.set("appearance", "desktopWidgets", widgets);
+    }
+
+    function placeQuantumWidget(type: string, x: real, y: real): void {
+        const widgets = (Settings.appearance.desktopWidgets ?? []).slice();
+        const index = widgets.findIndex(widget => widget.type === type);
+        if (index < 0) { root.addQuantumWidget(type, x, y); return; }
+        widgets[index] = Object.assign({}, widgets[index], {
+            x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y))});
+        Settings.set("appearance", "desktopWidgets", widgets);
+    }
+
+    function removeQuantumWidget(type: string): void {
+        const widgets = (Settings.appearance.desktopWidgets ?? []).slice();
+        const index = widgets.findIndex(widget => widget.type === type);
+        if (index < 0) return;
+        widgets.splice(index, 1);
+        Settings.set("appearance", "desktopWidgets", widgets);
+    }
+
     IpcHandler {
         target: "shell"
+        function addQuantumWidget(type: string, x: real, y: real): void { root.addQuantumWidget(type, x, y); }
+        function placeQuantumWidget(type: string, x: real, y: real): void { root.placeQuantumWidget(type, x, y); }
+        function removeQuantumWidget(type: string): void { root.removeQuantumWidget(type); }
+
         function focusInstallationMedia(): void { root.focusInstallationMedia(); }
         function climate(): void { Weather.openApp(); }
 

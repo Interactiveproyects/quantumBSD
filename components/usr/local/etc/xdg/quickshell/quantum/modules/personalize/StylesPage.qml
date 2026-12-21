@@ -229,7 +229,7 @@ ColumnLayout {
         }
         PillButton {
             visible: Shell.materiumNativeReady
-            text: I18n.t("Galería de widgets de iNiR")
+            text: I18n.t("Galería de widgets")
             icon: "widgets"
             onClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/modules/materium/inir-native/runtime/materium.qml", "ipc", "call", "materiumStart", "widgets"])
         }
