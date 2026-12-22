@@ -135,7 +135,7 @@ ColumnLayout {
     Group {
         title: I18n.t("Forma del shell")
         help: Settings.ui.shell === "serpantium"
-            ? I18n.t("Serpantium: barra de píldoras, paneles oscuros y tonos rosados. Inspirado en Serpantinum de ilyamiro.")
+            ? I18n.t("Serpantium: interfaz original de Serpantinum 2.7.4 de ilyamiro, adaptada a QuantumBSD.")
             : Settings.ui.shell === "nimbus"
             ? I18n.t("Nimbus: píldoras flotantes y un panel que se estira como una gota, con tu día, tu PC y tu música.")
             : Settings.ui.shell === "aurora"

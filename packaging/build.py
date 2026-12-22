@@ -68,6 +68,9 @@ def main():
         native = desktop / "usr/local/etc/xdg/quickshell/quantum/modules/materium/inir-native"
         recipe = source.parent / "third-party/materium/inir-native/prepare.py"
         subprocess.run(["/usr/local/bin/python3.12", str(recipe), str(native)], check=True)
+        serp = desktop / "usr/local/etc/xdg/quickshell/quantum/modules/serpantium/native"
+        recipe = source.parent / "third-party/serpantinum/prepare.py"
+        subprocess.run(["/usr/local/bin/python3.12", str(recipe), str(serp)], check=True)
         create(desktop, repository, args.version)
         base = create(seed, bootstrap, "3")
         with base.open("rb") as stream:

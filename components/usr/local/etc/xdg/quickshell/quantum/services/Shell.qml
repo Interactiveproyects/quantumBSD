@@ -15,6 +15,13 @@ Singleton {
     property bool sessionOpen: false
     property bool dashboardOpen: false
     property bool materiumNativeReady: false
+    property bool nativeSessionReady: false
+    property bool serpNativeReady: false
+    property bool serpNativeFailed: false
+    readonly property bool serpNativeRequested: nativeSessionReady && Parts.shell === "serpantium" && !Parts.metro && !Parts.mixed && !serpNativeFailed
+    function serpCall(action: string): void {
+        Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/modules/serpantium/native/src/quickshell/quantum.qml", "ipc", "call", "quantumSerp", action]);
+    }
     function materiumCall(action: string): void {
         Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/modules/materium/inir-native/runtime/materium.qml", "ipc", "call", "quantumMaterium", action]);
     }
@@ -72,6 +79,7 @@ Singleton {
     }
 
     function toggleLauncher(clipboard: bool): void {
+        if (serpNativeReady) { serpCall(clipboard ? "clipboard" : "launcher"); return; }
         if (materiumNativeReady && !clipboard) { materiumCall("launcher"); return; }
         // Aurora: Inicio es Spotlight (y el portapapeles, el suyo)
         if (Parts.launcher === "aurora" && Aurora.on) { closeAll(); Aurora.call("spotlight", clipboard ? "clipboard" : "toggle"); return; }
@@ -82,6 +90,7 @@ Singleton {
     }
 
     function toggleControlCenter(): void {
+        if (serpNativeReady) { serpCall("control"); return; }
         if (materiumNativeReady) { materiumCall("control"); return; }
         if (Parts.cc === "aurora" && Aurora.on) { closeAll(); Aurora.call("controlcenter", "toggle"); return; }
         if (Serp.on) { const p = Serp.panel; closeAll(); Serp.panel = p; Serp.toggle("control"); return; }
@@ -98,6 +107,7 @@ Singleton {
     }
 
     function toggleDashboard(): void {
+        if (serpNativeReady) { serpCall("dashboard"); return; }
         if (Serp.on) { const p = Serp.panel; closeAll(); Serp.panel = p; Serp.toggle("clock"); return; }
         const opening = !dashboardOpen;
         closeAll();
@@ -113,6 +123,7 @@ Singleton {
     }
 
     function toggleWallpapers(): void {
+        if (serpNativeReady) { serpCall("wallpaper"); return; }
         const opening = !wallpapersOpen;
         closeAll();
         wallpapersOpen = opening;
@@ -125,6 +136,7 @@ Singleton {
     }
 
     function lock(): void {
+        if (serpNativeReady) serpCall("close");
         if (Quickshell.env("QUANTUM_LIVE") === "1") {
             Quickshell.execDetached(["notify-send", "QuantumBSD", I18n.t("La sesión live no tiene contraseña. El bloqueo estará disponible después de instalar.")]);
             return;
@@ -227,6 +239,10 @@ Singleton {
         function session(): void { root.toggleSession(); }
         function dashboard(): void { root.toggleDashboard(); }
         function wallpapers(): void { root.toggleWallpapers(); }
+        function setWallpaper(path: string): void {
+            if (path.startsWith("/") && /\.(png|jpe?g|webp|bmp|gif|mp4|webm|mkv|mov|m4v)$/i.test(path))
+                Settings.set("appearance", "wallpaper", path);
+        }
         function personalize(): void { root.personalize(); }
         function editDesktop(): void { root.editDesktop(); }
         function personalizePage(page: string): void { root.personalizePage(page); }   // la usa Aurora («Estilos de Quantum…»)
