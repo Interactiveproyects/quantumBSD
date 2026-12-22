@@ -1,0 +1,315 @@
+--- a/source/plugin/cmake/sensorslib.cmake
++++ b/source/plugin/cmake/sensorslib.cmake
+@@ -1,3 +1,6 @@
++if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
++    add_library(Sensors::Sensors INTERFACE IMPORTED)
++else()
+ find_library(SENSORS_LIBRARY NAMES sensors REQUIRED)
+ find_path(SENSORS_INCLUDE_DIR NAMES sensors/sensors.h REQUIRED)
+ if(NOT TARGET Sensors::Sensors)
+@@ -7,3 +10,5 @@
+         INTERFACE_INCLUDE_DIRECTORIES "${SENSORS_INCLUDE_DIR}"
+     )
+ endif()
++
++endif()
+--- a/source/plugin/src/Caelestia/Services/audiocollector.cpp
++++ b/source/plugin/src/Caelestia/Services/audiocollector.cpp
+@@ -7,7 +7,6 @@
+ #include <algorithm>
+ #include <mutex>
+ #include <span>
+-#include <stop_token>
+ #include <utility>
+ #include <vector>
+ 
+@@ -21,12 +20,12 @@
+ 
+ namespace caelestia::shell::services {
+ 
+-PipeWireWorker::PipeWireWorker(std::stop_token token, AudioCollector* collector)
++PipeWireWorker::PipeWireWorker(const std::atomic_bool& token, AudioCollector* collector)
+     : m_loop(nullptr)
+     , m_stream(nullptr)
+     , m_timer(nullptr)
+     , m_idle(true)
+-    , m_token(std::move(token))
++    , m_token(token)
+     , m_collector(collector) {
+     pw_init(nullptr, nullptr);
+ 
+@@ -108,7 +107,7 @@
+ void PipeWireWorker::handleTimeout(void* data, uint64_t expirations) {
+     auto* self = static_cast<PipeWireWorker*>(data);
+ 
+-    if (self->m_token.stop_requested()) {
++    if (self->m_token.load(std::memory_order_acquire)) {
+         pw_main_loop_quit(self->m_loop);
+         return;
+     }
+@@ -144,7 +143,7 @@
+ }
+ 
+ void PipeWireWorker::processStream() {
+-    if (m_token.stop_requested()) {
++    if (m_token.load(std::memory_order_acquire)) {
+         pw_main_loop_quit(m_loop);
+         return;
+     }
+@@ -239,14 +238,15 @@
+ 
+     clearBuffer();
+ 
+-    m_thread = std::jthread([this](std::stop_token token) {
+-        const PipeWireWorker worker(std::move(token), this);
++    m_stopRequested.store(false, std::memory_order_release);
++    m_thread = std::thread([this]() {
++        const PipeWireWorker worker(m_stopRequested, this);
+     });
+ }
+ 
+ void AudioCollector::stop() {
+     if (m_thread.joinable()) {
+-        m_thread.request_stop();
++        m_stopRequested.store(true, std::memory_order_release);
+         m_thread.join();
+     }
+ }
+--- a/source/plugin/src/Caelestia/Services/audiocollector.hpp
++++ b/source/plugin/src/Caelestia/Services/audiocollector.hpp
+@@ -7,7 +7,6 @@
+ #include <spa/param/audio/format-utils.h>
+ 
+ #include <atomic>
+-#include <stop_token>
+ #include <thread>
+ 
+ #include "util/ringbuffer.hpp"
+@@ -46,7 +45,7 @@
+ 
+ class PipeWireWorker {
+ public:
+-    explicit PipeWireWorker(std::stop_token token, AudioCollector* collector);
++    explicit PipeWireWorker(const std::atomic_bool& token, AudioCollector* collector);
+ 
+     void run();
+ 
+@@ -56,7 +55,7 @@
+     spa_source* m_timer;
+     bool m_idle;
+ 
+-    std::stop_token m_token;
++    const std::atomic_bool& m_token;
+     AudioCollector* m_collector;
+ 
+     static void handleTimeout(void* data, uint64_t expirations);
+@@ -82,7 +81,8 @@
+     explicit AudioCollector(QObject* parent = nullptr);
+     ~AudioCollector() override;
+ 
+-    std::jthread m_thread;
++    std::atomic_bool m_stopRequested{false};
++    std::thread m_thread;
+     util::RingBuffer<float> m_samples;
+     ac::SpinLock m_samplesLock;
+     util::RingBuffer<float> m_pending; // Writer thread only, holds chunks which arrived while a reader had the lock
+--- a/source/plugin/src/Caelestia/Services/cpu.cpp
++++ b/source/plugin/src/Caelestia/Services/cpu.cpp
+@@ -4,6 +4,11 @@
+ #include <qregularexpression.h>
+ 
+ #include <cmath>
++#ifdef __FreeBSD__
++#include <sys/types.h>
++#include <sys/sysctl.h>
++#include <array>
++#endif
+ 
+ #include "sensorslib.hpp"
+ 
+@@ -37,6 +42,13 @@
+ }
+ 
+ void Cpu::readNameOnce() {
++#ifdef __FreeBSD__
++    char model[256]{};
++    size_t length = sizeof(model);
++    if (sysctlbyname("hw.model", model, &length, nullptr, 0) != 0)
++        return;
++    const QString cleaned = cleanName(QString::fromLocal8Bit(model));
++#else
+     QFile f(u"/proc/cpuinfo"_s);
+     if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+         return;
+@@ -51,6 +63,7 @@
+     }
+ 
+     const QString cleaned = cleanName(match.captured(1));
++#endif
+     m_nameLoaded = true;
+     if (cleaned == m_name) {
+         return;
+@@ -60,6 +73,16 @@
+ }
+ 
+ void Cpu::refreshPercentage() {
++#ifdef __FreeBSD__
++    std::array<long, 5> counters{};
++    size_t length = sizeof(counters);
++    if (sysctlbyname("kern.cp_time", counters.data(), &length, nullptr, 0) != 0)
++        return;
++    quint64 total = 0;
++    for (const long counter : counters)
++        total += static_cast<quint64>(counter);
++    const auto idle = static_cast<quint64>(counters.back());
++#else
+     QFile f(u"/proc/stat"_s);
+     if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+         return;
+@@ -84,6 +107,7 @@
+         }
+     }
+ 
++#endif
+     const quint64 totalDiff = total > m_lastTotal ? total - m_lastTotal : 0;
+     const quint64 idleDiff = idle > m_lastIdle ? idle - m_lastIdle : 0;
+     const qreal newPerc = totalDiff > 0 ? 1.0 - static_cast<qreal>(idleDiff) / static_cast<qreal>(totalDiff) : 0.0;
+--- a/source/plugin/src/Caelestia/Services/memory.cpp
++++ b/source/plugin/src/Caelestia/Services/memory.cpp
+@@ -2,6 +2,10 @@
+ 
+ #include <qfile.h>
+ #include <qregularexpression.h>
++#ifdef __FreeBSD__
++#include <sys/types.h>
++#include <sys/sysctl.h>
++#endif
+ 
+ namespace caelestia::shell::services {
+ 
+@@ -23,6 +27,20 @@
+ }
+ 
+ void Memory::tick() {
++#ifdef __FreeBSD__
++    uint64_t total = 0;
++    size_t length = sizeof(total);
++    if (sysctlbyname("hw.physmem", &total, &length, nullptr, 0) != 0)
++        return;
++    auto query = [](const char* name) {
++        unsigned value = 0;
++        size_t len = sizeof(value);
++        sysctlbyname(name, &value, &len, nullptr, 0);
++        return static_cast<quint64>(value);
++    };
++    const quint64 totalKib = total / 1024;
++    const quint64 availKib = (query("vm.stats.vm.v_free_count") + query("vm.stats.vm.v_inactive_count") + query("vm.stats.vm.v_cache_count")) * query("hw.pagesize") / 1024;
++#else
+     QFile f(u"/proc/meminfo"_s);
+     if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+         return;
+@@ -42,6 +60,7 @@
+ 
+     const quint64 totalKib = totalMatch.captured(1).toULongLong();
+     const quint64 availKib = availMatch.captured(1).toULongLong();
++#endif
+     if (totalKib == 0) {
+         return;
+     }
+--- a/source/plugin/src/Caelestia/Services/networkusage.cpp
++++ b/source/plugin/src/Caelestia/Services/networkusage.cpp
+@@ -7,6 +7,13 @@
+ #include <array>
+ #include <charconv>
+ #include <system_error>
++#ifdef __FreeBSD__
++#include <sys/types.h>
++#include <sys/socket.h>
++#include <ifaddrs.h>
++#include <net/if.h>
++#include <net/if_dl.h>
++#endif
+ 
+ namespace caelestia::shell::services {
+ 
+@@ -49,6 +56,21 @@
+ }
+ 
+ void NetworkUsage::tick() {
++#ifdef __FreeBSD__
++    ifaddrs* interfaces = nullptr;
++    if (getifaddrs(&interfaces) != 0)
++        return;
++    quint64 totalRx = 0;
++    quint64 totalTx = 0;
++    for (const ifaddrs* iface = interfaces; iface; iface = iface->ifa_next) {
++        if (!iface->ifa_addr || iface->ifa_addr->sa_family != AF_LINK || !iface->ifa_data || (iface->ifa_flags & IFF_LOOPBACK))
++            continue;
++        const auto* data = static_cast<const if_data*>(iface->ifa_data);
++        totalRx += data->ifi_ibytes;
++        totalTx += data->ifi_obytes;
++    }
++    freeifaddrs(interfaces);
++#else
+     QFile f(u"/proc/net/dev"_s);
+     if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+         return;
+@@ -96,6 +118,7 @@
+         totalTx += static_cast<quint64>(fields[8]);
+     }
+     f.close();
++#endif
+ 
+     if (!m_initialized) {
+         m_prevRx = totalRx;
+--- a/source/plugin/src/Caelestia/Services/sensorslib.cpp
++++ b/source/plugin/src/Caelestia/Services/sensorslib.cpp
+@@ -1,3 +1,20 @@
++#ifdef __FreeBSD__
++#include "sensorslib.hpp"
++#include <sys/types.h>
++#include <sys/sysctl.h>
++#include <string>
++namespace caelestia::shell::services::sensorslib {
++void ensureInit() {}
++std::optional<double> cpuPackageTemp() {
++    int value = 0;
++    size_t size = sizeof(value);
++    if (sysctlbyname("dev.cpu.0.temperature", &value, &size, nullptr, 0) == 0)
++        return value / 10.0 - 273.15;
++    return std::nullopt;
++}
++std::optional<double> gpuPciAverageTemp() { return std::nullopt; }
++}
++#else
+ #include "sensorslib.hpp"
+ 
+ #include <qloggingcategory.h>
+@@ -187,3 +204,5 @@
+ }
+ 
+ } // namespace caelestia::shell::services::sensorslib
++
++#endif
+--- a/source/plugin/src/Caelestia/Services/storage.cpp
++++ b/source/plugin/src/Caelestia/Services/storage.cpp
+@@ -8,7 +8,11 @@
+ #include <qtconcurrentrun.h>
+ 
+ #include <sys/stat.h>
++#ifdef __FreeBSD__
++#include <sys/types.h>
++#else
+ #include <sys/sysmacros.h>
++#endif
+ 
+ #include <algorithm>
+ #include <cmath>
+--- a/source/plugin/src/Caelestia/Settings/CMakeLists.txt
++++ b/source/plugin/src/Caelestia/Settings/CMakeLists.txt
+@@ -16,3 +16,5 @@
+         caelestia-util
+         caelestia::caelestia
+ )
++
++target_link_libraries(caelestia-settings PUBLIC caelestia::caelestia)

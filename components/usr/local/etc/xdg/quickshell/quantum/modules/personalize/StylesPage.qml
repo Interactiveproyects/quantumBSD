@@ -142,7 +142,7 @@ ColumnLayout {
             ? I18n.t("Aurora: barra de menú arriba, dock de cristal, Launchpad, Spotlight y widgets. Basado en MacShell de 0-ss, adaptado por Interactive proyects.")
             : Settings.ui.shell === "materium"
             ? I18n.t("Materium: interfaz iNiR, paneles de vidrio, reproductor, reloj y monitor de recursos.")
-            : I18n.t("Caelestial: barra arriba, dock y paneles de vidrio. Inspirado en Caelestia Shell, pero más liviano.")
+            : I18n.t("Caelestial: interfaz original de Caelestia Shell adaptada a QuantumBSD.")
         icon: "dashboard"
         Segmented {
             options: [{ v: "caelestial", t: I18n.t("Caelestial"), i: "blur_on" }, { v: "serpantium", t: I18n.t("Serpantium"), i: "terminal" }, { v: "nimbus", t: I18n.t("Nimbus"), i: "cloud" }, { v: "aurora", t: I18n.t("Aurora"), i: "wb_twilight" }, { v: "materium", t: "Materium", i: "landscape" }]

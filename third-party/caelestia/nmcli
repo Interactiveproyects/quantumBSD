@@ -1,0 +1,130 @@
+#!/usr/local/bin/python3.12
+"""Translate the shell's NetworkManager queries to QuantumBSD's network service."""
+import json
+import subprocess
+import sys
+import time
+
+BACKEND = "/usr/local/libexec/quantum-bsd/network"
+SECURITY = {"open": "", "psk": "WPA2", "sae": "WPA3", "enterprise": "802.1X", "wep": "WEP"}
+
+
+def status():
+    return json.loads(subprocess.check_output([BACKEND, "status"], text=True))
+
+
+def apply(action, **fields):
+    result = subprocess.run(["pkexec", BACKEND, "apply"],
+                            input=json.dumps({"action": action, **fields}) + "\n",
+                            text=True, capture_output=True)
+    try:
+        response = json.loads(result.stdout)
+    except ValueError:
+        raise RuntimeError(result.stderr.strip() or "QuantumBSD network service unavailable")
+    if result.returncode or not response.get("ok"):
+        raise RuntimeError(response.get("message") or "Network operation failed")
+
+
+def escape(value):
+    return str(value).replace("\\", "\\\\").replace(":", "\\:")
+
+
+def network_fields(network):
+    return {"ACTIVE": "yes" if network.get("connected") else "no",
+            "SIGNAL": round(100 * network.get("signalStrength", 0)),
+            "FREQ": network.get("frequency", 0), "SSID": network["name"],
+            "BSSID": network.get("bssid", ""),
+            "SECURITY": SECURITY.get(network.get("security"), "")}
+
+
+def connect(data, ssid, password=""):
+    network = next((item for item in data["networks"] if item["name"] == ssid), {})
+    security = network.get("security", "psk" if password else "open")
+    if security != "open" and not password and not network.get("known"):
+        raise RuntimeError("Secrets were required, but not provided")
+    apply("connect", ssid=ssid, password=password, security=security)
+
+
+def main(args):
+    fields = None
+    while args and args[0] in ("-t", "-f", "-g", "--terse", "--fields", "--get-values"):
+        option = args.pop(0)
+        if option in ("-f", "-g", "--fields", "--get-values"):
+            fields = args.pop(0).split(",")
+    args = [{"d": "device", "dev": "device", "w": "wifi", "con": "connection"}.get(arg, arg) if i < 2 else arg for i, arg in enumerate(args)]
+    if args == ["monitor"]:
+        old = None
+        while True:
+            current = status()
+            signature = json.dumps(current, sort_keys=True)
+            if signature != old:
+                print("Network state changed", flush=True)
+                old = signature
+            time.sleep(5)
+    data = status()
+    wifi = data.get("wifi") or {}
+    if args[:2] == ["radio", "wifi"]:
+        if len(args) == 3:
+            if data.get("wifiEnabled") != (args[2] == "on"):
+                apply("enable" if args[2] == "on" else "disable")
+        else:
+            print("enabled" if data.get("wifiEnabled") else "disabled")
+    elif args[:2] == ["device", "status"]:
+        for dev in data["devices"]:
+            associated = dev["type"] == "wifi" and wifi
+            row = {"DEVICE": dev["name"], "TYPE": "wifi" if dev["type"] == "wifi" else "ethernet",
+                   "STATE": "connected" if dev["connected"] else "disconnected",
+                   "CONNECTION": wifi.get("name", "") if associated else dev["name"] if dev["connected"] else ""}
+            print(":".join(escape(row.get(f, "")) for f in (fields or ["DEVICE","TYPE","STATE","CONNECTION"])))
+    elif args[:2] == ["device", "wifi"] and (len(args) == 2 or args[2] in ("list", "rescan")):
+        if "rescan" in args or "--rescan" in args:
+            apply("scan")
+            data = status()
+        for net in data["networks"]:
+            row = network_fields(net)
+            print(":".join(escape(row.get(f, "")) for f in (fields or ["SSID","SIGNAL","SECURITY"])))
+    elif args[:3] == ["device", "wifi", "connect"]:
+        connect(data, args[3], args[args.index("password") + 1] if "password" in args else "")
+    elif args[:2] == ["connection", "show"]:
+        known = [net for net in data["networks"] if net.get("known")]
+        if len(args) == 2:
+            for net in known:
+                print(escape(net["name"]) + ":802-11-wireless")
+        else:
+            net = next((net for net in known if net["name"] == args[2]), None)
+            if not net:
+                raise RuntimeError("Unknown connection")
+            if fields:
+                values = {"802-11-wireless.ssid": net["name"],
+                          "802-11-wireless-security.key-mgmt": {"psk": "wpa-psk", "sae": "sae", "open": "none"}.get(net["security"], net["security"]),
+                          "connection.autoconnect": "yes"}
+                for field in fields:
+                    print(f"{field}:{escape(values.get(field, ''))}")
+    elif args[:2] == ["connection", "up"]:
+        connect(data, args[2])
+    elif args[:2] == ["connection", "add"]:
+        options = dict(zip(args[2::2], args[3::2]))
+        ssid = options.get("ssid") or options.get("con-name")
+        if not ssid:
+            raise RuntimeError("SSID required")
+        connect(data, ssid, options.get("802-11-wireless-security.psk", ""))
+    elif args[:2] in (["device", "disconnect"], ["connection", "down"]):
+        apply("disconnect")
+    elif args[:2] == ["device", "show"]:
+        device = next((dev for dev in data["devices"] if dev["name"] == args[2]), None)
+        if not device:
+            raise RuntimeError("Network interface unavailable")
+        print("GENERAL.DEVICE:" + device["name"])
+        print("GENERAL.STATE:" + ("100 (connected)" if device["connected"] else "30 (disconnected)"))
+        print("GENERAL.CONNECTION:" + (wifi.get("name", "") if device["type"] == "wifi" else device["name"]))
+    else:
+        raise RuntimeError("Use QuantumBSD network settings for this operation")
+
+
+if __name__ == "__main__":
+    try:
+        args = json.loads(sys.stdin.readline()) if sys.argv[1:] == ["--stdin"] else sys.argv[1:]
+        main(args)
+    except (OSError, RuntimeError, ValueError, IndexError, subprocess.CalledProcessError) as error:
+        print(error, file=sys.stderr)
+        raise SystemExit(1)

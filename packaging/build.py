@@ -71,6 +71,9 @@ def main():
         serp = desktop / "usr/local/etc/xdg/quickshell/quantum/modules/serpantium/native"
         recipe = source.parent / "third-party/serpantinum/prepare.py"
         subprocess.run(["/usr/local/bin/python3.12", str(recipe), str(serp)], check=True)
+        caelestia = desktop / "usr/local/etc/xdg/quickshell/quantum/modules/caelestial/native"
+        recipe = source.parent / "third-party/caelestia/prepare.py"
+        subprocess.run(["/usr/local/bin/python3.12", str(recipe), str(caelestia)], check=True)
         create(desktop, repository, args.version)
         base = create(seed, bootstrap, "3")
         with base.open("rb") as stream:

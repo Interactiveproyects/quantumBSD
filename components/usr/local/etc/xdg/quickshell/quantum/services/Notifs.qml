@@ -9,7 +9,7 @@ Singleton {
     id: root
 
     // con Aurora, las notificaciones las recibe Aurora (sus avisos y su centro de notificaciones)
-    readonly property bool active: Parts.top !== "aurora" && !Shell.serpNativeRequested
+    readonly property bool active: Parts.top !== "aurora" && !Shell.serpNativeRequested && !Shell.caelestiaNativeRequested
     readonly property var list: srv.item ? srv.item.trackedNotifications.values : []
     readonly property int count: list.length
     property list<Notification> popups: []

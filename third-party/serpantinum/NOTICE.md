@@ -6,5 +6,6 @@ https://github.com/ilyamiro/serpantinum (AGPL-3.0).
 
 La receta prepara el código QML original y aplica los cambios de integración
 para Wayfire, los servicios de FreeBSD y la sesión de QuantumBSD.
-Las fuentes adicionales y los paquetes de sonidos originales permanecen
-disponibles en la distribución fuente de Serpantinum.
+Las fuentes adicionales y los sonidos propios del arranque de Serpantinum
+permanecen disponibles en su distribución fuente. Se conservan los sonidos
+de la interfaz y la secuencia de encendido de QuantumBSD.

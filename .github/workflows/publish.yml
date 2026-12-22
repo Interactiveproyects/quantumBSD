@@ -16,7 +16,7 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -52,7 +52,7 @@ jobs:
           disable-cache: true
           envs: QBSD_VERSION
           prepare: |
-            env ASSUME_ALWAYS_YES=yes pkg install -y python312 rust
+            env ASSUME_ALWAYS_YES=yes pkg install -y python312 rust cmake ninja qt6-base qt6-declarative qt6-shadertools qt6-multimedia qt6-wayland tomlplusplus libqalculate pipewire aubio fftw3 ffmpeg wayland wayland-protocols pkgconf
           run: |
             set -eu
             trap 'unlink .publish-private/repository.pem 2>/dev/null || true' EXIT

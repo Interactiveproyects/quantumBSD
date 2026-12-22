@@ -39,7 +39,7 @@ def prepare(root, archive):
                 continue
             if name.startswith("src/assets/fonts/") and Path(name).name not in FONTS:
                 continue
-            if name.startswith("src/assets/sounds/"):
+            if name.startswith("src/assets/sounds/start/"):
                 continue
             if not (name.startswith(("src/quickshell/", "src/scripts/", "src/assets/"))
                     or name in {"LICENSE.md", "config/serpantinum/settings.json"}):
@@ -59,6 +59,10 @@ def prepare(root, archive):
     data = json.loads(settings.read_text())
     data.setdefault("general", {}).update(autoUpdate=False, language="es")
     data.setdefault("theme", {})["matugen"] = False
+    for app in data.get("dock", {}).get("apps", []):
+        if app.get("desktop_id") == "ski":
+            app.update(name="Archivos", comment="Administrador de archivos de QuantumBSD",
+                       desktop_id="quantum-files", icon="system-file-manager")
     settings.write_text(json.dumps(data, indent=2) + "\n")
 
     compositor = qml / "singletons/system/Compositor.qml"

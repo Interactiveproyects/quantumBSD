@@ -16,6 +16,14 @@ Singleton {
     property bool dashboardOpen: false
     property bool materiumNativeReady: false
     property bool nativeSessionReady: false
+    property bool caelestiaNativeReady: false
+    property bool caelestiaNativeFailed: false
+    readonly property bool caelestiaNativeRequested: nativeSessionReady && Parts.shell === "caelestial" && !Parts.metro && !Parts.mixed && !caelestiaNativeFailed
+    function caelestiaCall(action: string, drawer: string): void {
+        const args = ["qs", "-p", Quickshell.shellDir + "/modules/caelestial/native/runtime/quantum.qml", "ipc", "call", "quantumCaelestia", action];
+        if (drawer) args.push(drawer);
+        Quickshell.execDetached(args);
+    }
     property bool serpNativeReady: false
     property bool serpNativeFailed: false
     readonly property bool serpNativeRequested: nativeSessionReady && Parts.shell === "serpantium" && !Parts.metro && !Parts.mixed && !serpNativeFailed
@@ -79,6 +87,7 @@ Singleton {
     }
 
     function toggleLauncher(clipboard: bool): void {
+        if (caelestiaNativeReady && !clipboard) { caelestiaCall("toggle", "launcher"); return; }
         if (serpNativeReady) { serpCall(clipboard ? "clipboard" : "launcher"); return; }
         if (materiumNativeReady && !clipboard) { materiumCall("launcher"); return; }
         // Aurora: Inicio es Spotlight (y el portapapeles, el suyo)
@@ -90,6 +99,7 @@ Singleton {
     }
 
     function toggleControlCenter(): void {
+        if (caelestiaNativeReady) { caelestiaCall("toggle", "sidebar"); return; }
         if (serpNativeReady) { serpCall("control"); return; }
         if (materiumNativeReady) { materiumCall("control"); return; }
         if (Parts.cc === "aurora" && Aurora.on) { closeAll(); Aurora.call("controlcenter", "toggle"); return; }
@@ -107,6 +117,7 @@ Singleton {
     }
 
     function toggleDashboard(): void {
+        if (caelestiaNativeReady) { caelestiaCall("toggle", "dashboard"); return; }
         if (serpNativeReady) { serpCall("dashboard"); return; }
         if (Serp.on) { const p = Serp.panel; closeAll(); Serp.panel = p; Serp.toggle("clock"); return; }
         const opening = !dashboardOpen;
@@ -130,6 +141,7 @@ Singleton {
     }
 
     function toggleSession(): void {
+        if (caelestiaNativeReady) { caelestiaCall("toggle", "session"); return; }
         const opening = !sessionOpen;
         closeAll();
         sessionOpen = opening;
@@ -137,6 +149,7 @@ Singleton {
 
     function lock(): void {
         if (serpNativeReady) serpCall("close");
+        if (caelestiaNativeReady) caelestiaCall("close", "");
         if (Quickshell.env("QUANTUM_LIVE") === "1") {
             Quickshell.execDetached(["notify-send", "QuantumBSD", I18n.t("La sesión live no tiene contraseña. El bloqueo estará disponible después de instalar.")]);
             return;

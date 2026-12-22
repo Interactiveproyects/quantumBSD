@@ -1,0 +1,20 @@
+--- a/lib/src/config/config.cpp
++++ b/lib/src/config/config.cpp
+@@ -110,7 +110,7 @@
+ }
+ 
+ void Config::reload() {
+-    auto root = readRoot().value_or({});
++    auto root = readRoot().value_or(QJsonObject{});
+ 
+     const QWriteLocker locker(&m_lock);
+     m_root = std::move(root);
+@@ -134,7 +134,7 @@
+         return;
+ 
+     const QWriteLocker locker(&m_lock);
+-    m_root = std::move(root).value_or({});
++    m_root = std::move(root).value_or(QJsonObject{});
+ }
+ 
+ bool Config::setValue(QStringView path, const QJsonValue& value) {

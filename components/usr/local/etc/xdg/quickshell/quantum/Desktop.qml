@@ -20,6 +20,7 @@ import "modules/welcome"
 import "modules/whatsnew"
 import "modules/lock"
 import "modules/serpantium"
+import "modules/caelestial"
 import "modules/desktop"
 import "modules/nimbus"
 import "modules/materium"
@@ -33,19 +34,20 @@ Scope {
     Background {}
     MateriumNative {}
     SerpantinumNative {}
+    CaelestiaNative {}
     // íconos del escritorio: los de Quantum, o los de Aurora (ver Parts: se pueden mezclar)
     LazyLoader { active: Parts.desk !== "aurora"; DesktopIcons {} }   // (los íconos se ocultan con appearance.desktopIcons; el clic derecho sigue)
     BatteryWatch {}
     OutputsWatch {}
     // La barra de arriba y el dock salen de Parts: los del estilo, o mezclados (Personalizar → Estilos → Mezclar)
-    LazyLoader { active: Parts.top === "caelestial"; Scope { Bar {} DashboardZone {} } }
+    LazyLoader { active: Parts.top === "caelestial" && !Shell.caelestiaNativeReady; Scope { Bar {} DashboardZone {} } }
     // Nimbus: píldoras arriba (la del centro se vuelve el panel)
     LazyLoader { active: Parts.top === "nimbus"; NimbusBar {} }
     LazyLoader { active: Parts.top === "materium" && !Shell.materiumNativeReady; Scope { MateriumBar {} DashboardZone {} } }
     LazyLoader { active: Parts.shell === "materium" && Shell.materiumMusicOpen && !Shell.locked; MateriumMusicPanel {} }
     LazyLoader { active: Parts.top === "serpantium" && !Shell.serpNativeReady; Scope { SerpBar {} SerpPanels {} SerpLauncher {} } }
     // abajo: el dock de Quantum (con los colores del estilo de arriba)
-    LazyLoader { active: Parts.dock === "quantum" && !Shell.materiumNativeReady && !Shell.serpNativeReady; Dock {} }
+    LazyLoader { active: Parts.dock === "quantum" && !Shell.materiumNativeReady && !Shell.serpNativeReady && !Shell.caelestiaNativeReady; Dock {} }
     Lock {}
     Popups {}
     Osd {}

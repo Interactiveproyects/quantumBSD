@@ -42,5 +42,17 @@ native="$work/installed/usr/local/etc/xdg/quickshell/quantum/modules/materium/in
 "$native/native-tools/qjs" -e 'if (6 * 7 !== 42) throw Error("QuickJS")'
 "$native/yt-dlp-runtime.sh" --version
 "$native/innertube-runtime.sh" ping | grep -q '"available":true'
+serp="$work/installed/usr/local/etc/xdg/quickshell/quantum/modules/serpantium/native"
+test -f "$serp/src/quickshell/Bar.qml" || test -f "$serp/src/quickshell/bar/Bar.qml"
+test -x "$serp/bin/serpantinum-core"
+cael="$work/installed/usr/local/etc/xdg/quickshell/quantum/modules/caelestial/native"
+test -f "$cael/runtime/modules/drawers/Drawers.qml"
+test -f "$cael/lib/qml/M3Shapes/qmldir"
+test -f "$cael/lib/qml/Caelestia/Services/qmldir"
+env LD_LIBRARY_PATH="$cael/lib:$cael/lib/qml/Caelestia/lib" ldd "$cael/lib/qml/Caelestia/lib/libcaelestia-services.so" > "$work/caelestia-ldd"
+if grep -q "not found" "$work/caelestia-ldd"; then
+    cat "$work/caelestia-ldd"
+    exit 1
+fi
 "$pkg" -r "$work/installed" check -s quantum-game-bar
 printf 'Catálogo firmado y paquete %s verificados.\n' "$version"
