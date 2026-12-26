@@ -52,6 +52,16 @@ def prepare(root, archive):
 
     qml = root / "src/quickshell"
     shutil.copy2(HERE / "quantum.qml", qml / "quantum.qml")
+    bar = qml / "bar/Bar.qml"
+    replace(bar, "PanelWindow {", """PanelWindow {
+                        FrameAnimation {
+                            id: firstFrame
+                            running: true
+                            onTriggered: {
+                                firstFrame.running = false;
+                                console.info("QBSD_SERPANTINUM_ORIGINAL_READY");
+                            }
+                        }""")
     (root / "bin").mkdir(exist_ok=True)
     shutil.copy2(HERE / "serpantinum-core", root / "bin/serpantinum-core")
     (root / "bin/serpantinum-core").chmod(0o755)

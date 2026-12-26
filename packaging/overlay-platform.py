@@ -10,6 +10,7 @@ REFERENCE = "quantumbsd.content.sha256"
 LENGTH = "quantumbsd.content.size"
 SHARED_MEDIA = (
     "usr/local/share/quantum/animations/",
+    "usr/local/share/quantum/ai/",
     "usr/local/share/backgrounds/quantum/animados/",
 )
 

@@ -19,6 +19,17 @@ else
     cp /usr/lib/libgcc_s.so.1 "$work/installed/lib/"
 fi
 cp /libexec/ld-elf.so.1 "$work/installed/libexec/"
+# The native QML plugins use Qt, Mesa and multimedia libraries installed by
+# the QuantumBSD desktop. Seed the disposable root with the same libraries
+# from the FreeBSD build environment so pkg can validate their SONAMEs.
+for directory in /lib /usr/lib /usr/local/lib; do
+    mkdir -p "$work/installed$directory"
+    for library in "$directory"/*.so*; do
+        if [ -f "$library" ]; then
+            cp -pL "$library" "$work/installed$directory/"
+        fi
+    done
+done
 if [ -f /var/run/ld-elf.so.hints ]; then
     cp /var/run/ld-elf.so.hints "$work/installed/var/run/"
 fi

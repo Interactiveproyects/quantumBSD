@@ -31,5 +31,4 @@ ShellRoot {
                     state[key] = false;
         }
     }
-    Component.onCompleted: console.info("QBSD_CAELESTIA_ORIGINAL_READY")
 }

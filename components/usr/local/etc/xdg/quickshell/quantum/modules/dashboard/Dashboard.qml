@@ -28,13 +28,15 @@ PanelWindow {
     color: "transparent"
 
     // abrir con rebote suave; cerrar rápido hacia arriba
-    onOpenChanged: {
+    function syncOpen(): void {
         anim.to = open ? 1 : 0;
         anim.duration = open ? 560 : 220;
         anim.easing.type = open ? Easing.OutBack : Easing.InCubic;
         anim.restart();
         if (open) cal.month = new Date();
     }
+    onOpenChanged: syncOpen()
+    Component.onCompleted: if (open && !anim.running) syncOpen()   // LazyLoader: se crea ya abierto
     NumberAnimation { id: anim; target: win; property: "progress"; easing.overshoot: 1.25 }
 
     // las tarjetas entran una tras otra: 0 → 1 para la tarjeta i
@@ -61,15 +63,6 @@ PanelWindow {
     }
 
     SystemClock { id: clock; precision: SystemClock.Seconds }
-
-    // qs ipc call dashboard open <pestaña>: 0 = Inicio, 1 = Rendimiento
-    IpcHandler {
-        target: "dashboard"
-        function open(tab: int): void {
-            if (!Shell.dashboardOpen) Shell.toggleDashboard();
-            win.tab = tab;
-        }
-    }
 
     Card {
         id: card

@@ -8,6 +8,7 @@ rcvar=quantum_enable
 start_cmd=quantum_start
 stop_cmd=:
 quantum_start() {
+ /usr/bin/install -d -m 0755 -o root -g wheel /var/run/user
  for name in $(awk -F: '$3 >= 1000 && $3 < 65000 && $7 !~ /nologin/ {print $1}' /etc/passwd); do
   uid=$(id -u "$name")
   install -d -m 700 -o "$name" -g wheel "/var/run/user/$uid"

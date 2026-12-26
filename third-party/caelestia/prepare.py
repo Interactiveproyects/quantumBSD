@@ -100,6 +100,21 @@ def stage(root, work, prefix):
         shutil.copytree(work / "source" / directory, runtime / directory, dirs_exist_ok=True)
     for filename in ("shell.qml", "LICENSE"):
         shutil.copy2(work / "source" / filename, runtime / filename)
+    content = runtime / "modules/drawers/ContentWindow.qml"
+    original = content.read_text()
+    marker = "    id: root\n"
+    if marker not in original:
+        raise ValueError("Caelestia ContentWindow changed")
+    content.write_text(original.replace(marker, marker + """
+    FrameAnimation {
+        id: firstFrame
+        running: true
+        onTriggered: {
+            firstFrame.running = false;
+            console.info("QBSD_CAELESTIA_ORIGINAL_READY");
+        }
+    }
+""", 1))
     shutil.copy2(HERE / "quantum.qml", runtime / "quantum.qml")
     shutil.copy2(HERE / "Hypr.qml", runtime / "services/Hypr.qml")
     adapters = runtime / "bsd-adapters"

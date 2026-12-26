@@ -1,0 +1,1360 @@
+#!/usr/bin/env python3.12
+"""Centro Quantum: bienvenida y ajustes de QuantumBSD.
+
+Guía la instalación (en el modo en vivo), instala paquetes de apps con un
+clic, reúne los ajustes del escritorio (apariencia, fondos, ventanas,
+teclado) y explica las equivalencias para quien viene de Windows.
+
+Los ajustes se guardan con quantum-theme, que es quien los aplica.
+"""
+import argparse
+import json
+import re
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from PyQt6.QtCore import Qt, QDateTime, QFileSystemWatcher, QLocale, QProcess, QSize, QTimer, QUrl
+from PyQt6.QtGui import QDesktopServices, QFont, QFontDatabase, QIcon, QPixmap
+from PyQt6.QtWidgets import (
+    QApplication, QButtonGroup, QCheckBox, QComboBox, QCompleter, QDateTimeEdit, QDialog, QFileDialog, QFrame,
+    QGridLayout, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QProgressBar, QPushButton,
+    QScrollArea, QStackedWidget, QVBoxLayout, QWidget,
+)
+try:
+    from quantum_i18n import _
+except ImportError:          # sin el módulo de idiomas: en español
+    def _(s):
+        return s
+
+
+VERSION = "2.0"
+CODENAME = _("Pulsar")
+LIVE = Path("/etc/quantumbsd-live").exists()
+SHARE = Path(os.environ.get("QUANTUM_SHARE", "/usr/local/share/quantum"))
+LOGOS = Path(os.environ.get("QUANTUM_LOGOS", SHARE / "logos"))
+WALLPAPERS = Path(os.environ.get("QUANTUM_WALLPAPERS", "/usr/local/share/backgrounds/quantum"))
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
+STATE = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local" / "state")) / "quantum"
+CENTER_CONF = CONFIG / "quantum" / "center.json"
+
+# Paquetes de apps que se instalan con un clic.
+# pacman: repositorios de Arch; flatpak: IDs de Flathub.
+PACKS = [{'apps': 'SuperTuxKart · Wesnoth · Luanti',
+  'desc': 'Juegos disponibles de forma nativa en FreeBSD.',
+  'flatpak': [],
+  'icon': 'applications-games',
+  'pacman': ['supertuxkart', 'wesnoth', 'luanti'],
+  'title': 'Juegos de FreeBSD'},
+ {'apps': 'OBS Studio · Kdenlive · GIMP · Krita',
+  'desc': 'Graba, transmite y edita con aplicaciones nativas.',
+  'flatpak': [],
+  'icon': 'applications-multimedia',
+  'pacman': ['obs-studio', 'kdenlive', 'gimp3', 'krita', 'audacity', 'inkscape'],
+  'title': 'Creadores de contenido'},
+ {'apps': 'Git · Python · Node.js',
+  'desc': 'Herramientas de programación de FreeBSD.',
+  'flatpak': [],
+  'icon': 'applications-development',
+  'pacman': ['git', 'python312', 'py312-pip', 'node22', 'npm-node22'],
+  'title': 'Desarrollo'},
+ {'apps': 'LibreOffice · Thunderbird',
+  'desc': 'Documentos, hojas de cálculo, presentaciones y correo.',
+  'flatpak': [],
+  'icon': 'applications-office',
+  'pacman': ['libreoffice', 'thunderbird'],
+  'title': 'Oficina y estudio'},
+ {'apps': 'VLC · Audacity',
+  'desc': 'Reproducción de música y vídeo.',
+  'flatpak': [],
+  'icon': 'applications-multimedia',
+  'pacman': ['vlc', 'audacity'],
+  'title': 'Multimedia'},
+ {'apps': 'Firefox · Chromium',
+  'desc': 'Navegadores disponibles para FreeBSD.',
+  'flatpak': [],
+  'icon': 'applications-internet',
+  'pacman': ['firefox', 'chromium'],
+  'title': 'Navegadores'}]
+
+WINDOWS_EQUIV = [
+    ("system-file-manager", _("Explorador de archivos"), _("Archivos"), _("Win + E")),
+    ("preferences-system", _("Configuración"), _("Centro Quantum → Ajustes"), _("Win + I")),
+    ("quantum-store", _("Microsoft Store"), _("Quantum Store"), ""),
+    ("utilities-system-monitor", _("Administrador de tareas"), _("Mission Center"), _("Ctrl + Shift + Esc")),
+    ("accessories-text-editor", _("Bloc de notas"), _("Editor de texto"), ""),
+    ("applets-screenshooter", _("Recortes"), _("Captura de región"), _("Win + Shift + S")),
+    ("edit-paste", _("Historial del portapapeles"), _("Portapapeles de Quantum"), _("Win + V")),
+    ("utilities-terminal", "Símbolo del sistema / PowerShell", _("Terminal (kitty)"), _("Ctrl + Alt + T")),
+    ("view-grid", _("Vista de tareas"), _("Vista de tareas (todos los escritorios)"), _("Win + Tab")),
+    ("view-split-left-right", _("Acoplar ventanas"), _("Acoplar a la mitad o maximizar"), _("Win + ← → ↑")),
+    ("user-desktop", _("Mostrar escritorio"), _("Mostrar escritorio"), _("Win + D")),
+    ("steam", _("Juegos de Steam"), _("Consulta la compatibilidad de Steam para FreeBSD"), ""),
+    ("system-reboot", _("Restaurar sistema"), _("Puntos de restauración en el menú de arranque"), ""),
+]
+
+KEYBOARDS = [
+    ("", _("Automático (el elegido al instalar)")),
+    ("latam", _("Español (Latinoamérica)")),
+    ("es", _("Español (España)")),
+    ("us", _("Inglés (EE. UU.)")),
+    ("us,latam", _("Inglés + Español (Latinoamérica)")),
+    ("br", _("Portugués (Brasil)")),
+    ("pt", _("Portugués (Portugal)")),
+    ("fr", _("Francés")),
+    ("de", _("Alemán")),
+    ("it", _("Italiano")),
+    ("gb", _("Inglés (Reino Unido)")),
+]
+
+# Paleta por defecto (la de quantum-theme sin colores dinámicos)
+DEFAULT_COLORS = {
+    "surface": "#13121c", "surface_container_low": "#1b1a24", "surface_container": "#1f1f28",
+    "surface_container_high": "#2a2933", "surface_container_highest": "#35343e",
+    "on_surface": "#e4e0ee", "on_surface_variant": "#c8c4d4", "outline_variant": "#474553",
+    "primary": "#c5c0ff", "on_primary": "#2a1a9a", "primary_container": "#6a5cff",
+    "on_primary_container": "#ffffff", "error": "#ffb4ab",
+}
+
+
+# ---------------------------------------------------------------- utilidades
+
+def read_json(path):
+    try:
+        return json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def colors():
+    return {**DEFAULT_COLORS, **read_json(STATE / "colors.json")}
+
+
+def theme_get(key, default=None):
+    try:
+        out = subprocess.run(["quantum-theme", "get", key], capture_output=True, text=True, timeout=5)
+        return json.loads(out.stdout) if out.returncode == 0 else default
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return default
+
+
+def theme_set(key, value):
+    if isinstance(value, bool):
+        value = "true" if value else "false"
+    subprocess.Popen(["quantum-theme", "set", key, str(value)], start_new_session=True)
+
+
+def run_in_terminal(title, command):
+    """Ejecuta un comando en kitty para que se vea el progreso."""
+    script = (
+        f"echo -e '\\e[1;38;2;143;134;255m{title}\\e[0m\\n'; "
+        f"{command}; status=$?; echo; "
+        "if [ $status -eq 0 ]; then echo -e '\\e[1;32mListo.\\e[0m'; "
+        "else echo -e '\\e[1;31mAlgo falló (código '$status').\\e[0m'; fi; "
+        "read -rp 'Presiona Enter para cerrar...'"
+    )
+    subprocess.Popen(["kitty", "--title", title, "bash", "-c", script], start_new_session=True)
+
+
+def launch(*cmd):
+    try:
+        subprocess.Popen(list(cmd), start_new_session=True)
+    except FileNotFoundError:
+        QMessageBox.warning(None, "Quantum", f"No se encontró «{cmd[0]}».")
+
+
+def open_url(url):
+    QDesktopServices.openUrl(QUrl(url))
+
+
+def pack_command(pack):
+    return " && ".join("pkexec /usr/local/libexec/quantum-bsd/packages install " + shlex.quote(name) for name in pack["pacman"])
+
+
+def stylesheet(c):
+    return f"""
+* {{ font-family: "Inter"; color: {c['on_surface']}; }}
+QMainWindow, #content {{ background: {c['surface']}; }}
+#sidebar {{ background: {c['surface_container_low']}; border-right: 1px solid {c['outline_variant']}; }}
+#navButton {{
+    text-align: left; padding: 10px 14px; border: none; border-radius: 12px;
+    font-size: 14px; color: {c['on_surface_variant']}; background: transparent;
+}}
+#navButton:hover {{ background: {c['surface_container_high']}; color: {c['on_surface']}; }}
+#navButton:checked {{ background: {c['primary_container']}; color: {c['on_primary_container']}; font-weight: 600; }}
+#version {{ color: {c['on_surface_variant']}; font-size: 12px; }}
+#h1 {{ font-size: 30px; font-weight: 800; }}
+#h2 {{ font-size: 19px; font-weight: 700; }}
+#lead {{ color: {c['on_surface_variant']}; font-size: 15px; }}
+#muted {{ color: {c['on_surface_variant']}; font-size: 13px; }}
+#apps {{ color: {c['primary']}; font-size: 12px; }}
+#card {{ background: {c['surface_container']}; border: 1px solid {c['outline_variant']}; border-radius: 18px; }}
+#heroCard {{
+    border-radius: 22px; border: 1px solid {c['outline_variant']};
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 #2a2170, stop:0.55 #1b1840, stop:1 #13111f);
+}}
+/* el banner es siempre oscuro: texto claro también en modo claro */
+#heroCard QLabel {{ color: #ffffff; background: transparent; }}
+#heroCard QLabel#lead {{ color: #d6d1f2; }}
+#heroCard QLabel#motto {{ color: #b9adff; font-size: 15px; font-weight: 700; }}
+QPushButton {{
+    background: {c['surface_container_high']}; border: 1px solid {c['outline_variant']};
+    border-radius: 12px; padding: 8px 16px; font-size: 13px; font-weight: 600;
+}}
+QPushButton:hover {{ background: {c['surface_container_highest']}; }}
+QPushButton:disabled {{ color: {c['on_surface_variant']}; }}
+#primary {{
+    border: none; color: #ffffff; padding: 10px 22px; font-size: 14px;
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 #4FD8FF, stop:0.5 #6A5CFF, stop:1 #B14DFF);
+}}
+#choice {{ border-radius: 14px; padding: 12px 18px; }}
+#choice:checked {{ background: {c['primary_container']}; color: {c['on_primary_container']}; border-color: {c['primary']}; }}
+#wall {{ border: 2px solid transparent; border-radius: 14px; padding: 3px; background: transparent; }}
+#wall:checked {{ border-color: {c['primary']}; }}
+#shortcut {{
+    background: {c['surface_container_high']}; border: 1px solid {c['outline_variant']};
+    border-radius: 8px; padding: 2px 8px; font-size: 12px; color: {c['primary']};
+}}
+QComboBox {{
+    background: {c['surface_container_high']}; border: 1px solid {c['outline_variant']};
+    border-radius: 12px; padding: 8px 14px; min-width: 260px;
+}}
+QComboBox QAbstractItemView {{ background: {c['surface_container_high']}; selection-background-color: {c['primary_container']}; }}
+QCheckBox {{ color: {c['on_surface_variant']}; font-size: 13px; spacing: 8px; }}
+QCheckBox::indicator {{ width: 18px; height: 18px; border-radius: 6px;
+    border: 1px solid {c['outline_variant']}; background: {c['surface_container']}; }}
+QCheckBox::indicator:checked {{ background: {c['primary']}; border-color: {c['primary']}; }}
+QScrollArea {{ border: none; background: transparent; }}
+QScrollBar:vertical {{ background: transparent; width: 10px; margin: 4px; }}
+QScrollBar::handle:vertical {{ background: {c['outline_variant']}; border-radius: 3px; min-height: 30px; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
+"""
+
+
+def icon(name, size=40):
+    if name.startswith("/"):
+        lbl = QLabel()
+        lbl.setPixmap(QPixmap(name).scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio,
+                                           Qt.TransformationMode.SmoothTransformation))
+        lbl.setFixedSize(size, size)
+        return lbl
+    ic = QIcon.fromTheme(name)
+    if ic.isNull():
+        ic = QIcon.fromTheme("application-x-executable")
+    lbl = QLabel()
+    lbl.setPixmap(ic.pixmap(QSize(size, size)))
+    lbl.setFixedSize(size, size)
+    return lbl
+
+
+def label(text, obj=None, wrap=True):
+    lbl = QLabel(text)
+    if obj:
+        lbl.setObjectName(obj)
+    lbl.setWordWrap(wrap)
+    return lbl
+
+
+def button(text, slot, primary=False):
+    b = QPushButton(text)
+    b.setCursor(Qt.CursorShape.PointingHandCursor)
+    if primary:
+        b.setObjectName("primary")
+    b.clicked.connect(slot)
+    return b
+
+
+def card(obj="card"):
+    f = QFrame()
+    f.setObjectName(obj)
+    lay = QVBoxLayout(f)
+    lay.setContentsMargins(20, 18, 20, 18)
+    lay.setSpacing(8)
+    return f, lay
+
+
+def page(title, lead):
+    inner = QWidget()
+    inner.setObjectName("content")
+    lay = QVBoxLayout(inner)
+    lay.setContentsMargins(40, 36, 40, 36)
+    lay.setSpacing(16)
+    if title:
+        lay.addWidget(label(title, "h1"))
+    if lead:
+        lay.addWidget(label(lead, "lead"))
+    scroll = QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll.setWidget(inner)
+    return scroll, lay
+
+
+def tile_grid(lay, items, live_disabled=False):
+    """Cuadrícula de tarjetas (ícono, título, descripción, botón)."""
+    grid = QGridLayout()
+    grid.setSpacing(14)
+    for i, (ic, title, desc, action, slot) in enumerate(items):
+        c, cl = card()
+        top = QHBoxLayout()
+        top.addWidget(icon(ic, 38))
+        top.addSpacing(6)
+        top.addWidget(label(title, "h2"), 1)
+        cl.addLayout(top)
+        cl.addWidget(label(desc, "muted"))
+        cl.addStretch()
+        b = button(action, slot)
+        if LIVE and live_disabled:
+            b.setEnabled(False)
+            b.setToolTip(_("Disponible después de instalar QuantumBSD"))
+        cl.addWidget(b, alignment=Qt.AlignmentFlag.AlignLeft)
+        grid.addWidget(c, i // 2, i % 2)
+    lay.addLayout(grid)
+
+
+# ------------------------------------------------------------------- páginas
+
+def home_page():
+    w, lay = page(None, None)
+
+    hero, hl = card("heroCard")
+    hl.setContentsMargins(32, 30, 32, 30)
+    row = QHBoxLayout()
+    logo = QLabel()
+    pm = QPixmap(str(LOGOS / "quantum-mark.png"))
+    if not pm.isNull():
+        logo.setPixmap(pm.scaledToHeight(104, Qt.TransformationMode.SmoothTransformation))
+    row.addWidget(logo)
+    row.addSpacing(20)
+    text = QVBoxLayout()
+    text.addWidget(label(_("Bienvenido a QuantumBSD"), "h1"))
+    text.addWidget(label(_("Más rápido que Linux"), "motto"))
+    if LIVE:
+        sub = (_("Estás probando QuantumBSD sin instalar nada. Cuando quieras, "
+               "instálalo en tu PC: toma unos 10 minutos."))
+    else:
+        sub = (_("Tu PC está lista para jugar, crear y trabajar. "
+               "Aquí tienes todo para dejarla a tu gusto."))
+    text.addWidget(label(sub, "lead"))
+    row.addLayout(text, 1)
+    hl.addLayout(row)
+    if LIVE:
+        actions = QHBoxLayout()
+        actions.addWidget(button(_("  Instalar QuantumBSD  "), lambda: launch("quantum-install"), primary=True))
+        actions.addStretch()
+        hl.addSpacing(8)
+        hl.addLayout(actions)
+    lay.addWidget(hero)
+
+    lay.addSpacing(4)
+    lay.addWidget(label(_("Empieza por aquí"), "h2"))
+    tile_grid(lay, [
+        ("foton", _("Juega"), _("Fotón reúne tus juegos. La compatibilidad depende de la versión del juego para FreeBSD."),
+         _("Abrir Fotón"), lambda: launch("foton")),
+        ("quantum-store", _("Instala apps"), _("Miles de apps y juegos, con un clic."),
+         _("Abrir Quantum Store"), lambda: launch("quantum-store")),
+        ("quantum-personalize", _("Personaliza"), _("Cambia el aspecto, la barra, el dock y las ventanas al instante."),
+         _("Abrir Personalizar"), open_personalize),
+        ("system-software-update", _("Actualiza"), _("Mantén tu sistema al día y seguro."),
+         _("Actualizar ahora"), update_system),
+    ])
+    lay.addStretch()
+    return w
+
+
+# Perfiles (los define el shell: services/Profiles.qml). Aquí solo se muestra el actual y se cambia en
+# Personalizar → Perfil, para que haya un solo lugar donde se aplican.
+PROFILES = {
+    "work": ("libreoffice-writer", _("Trabajo y estudio"), _("Escritorio liviano, fondo fijo y apps de oficina.")),
+    "gaming": ("foton", _("Gaming"), _("Fotón, gamemode y MangoHud, y el rendimiento en la barra.")),
+    "full": ("quantum-linux", _("Completo"), _("Fondo animado, widgets y todas las opciones.")),
+}
+
+
+def current_profile():
+    ui = read_json(CONFIG / "quantum" / "settings.json").get("ui") or {}
+    return ui.get("profile") or "full"
+
+
+def open_profile():
+    subprocess.Popen(["sh", "-c", "qs -c quantum ipc call shell personalize; sleep 0.8; "
+                                  "qs -c quantum ipc call personalize page profile"])
+
+
+def packs_page():
+    w, lay = page(_("Tu perfil"),
+                  _("Para qué usas tu PC. El perfil deja listo el escritorio, el rendimiento y las apps."))
+    ic, name, desc = PROFILES.get(current_profile(), PROFILES["full"])
+    c, cl = card()
+    top = QHBoxLayout()
+    top.addWidget(icon(ic, 48))
+    top.addSpacing(8)
+    col = QVBoxLayout()
+    col.setSpacing(2)
+    col.addWidget(label(_("Tu perfil: {0}").format(name), "h2"))
+    col.addWidget(label(desc, "muted"))
+    top.addLayout(col, 1)
+    b = button(_("Cambiar perfil"), open_profile, primary=True)
+    if LIVE:
+        b.setEnabled(False)
+        b.setToolTip(_("Disponible después de instalar QuantumBSD"))
+    top.addWidget(b, alignment=Qt.AlignmentFlag.AlignVCenter)
+    cl.addLayout(top)
+    lay.addWidget(c)
+    lay.addSpacing(10)
+    lay.addWidget(label(_("Más apps"), "h2"))
+    lay.addWidget(label(_("Elige qué más quieres hacer y Quantum instala todo lo necesario. "
+                          "Se abrirá una terminal para que veas el progreso."), "muted"))
+    grid = QGridLayout()
+    grid.setSpacing(14)
+    for i, pack in enumerate(PACKS):
+        c, cl = card()
+        top = QHBoxLayout()
+        top.addWidget(icon(pack["icon"], 40))
+        top.addSpacing(6)
+        top.addWidget(label(pack["title"], "h2"), 1)
+        cl.addLayout(top)
+        cl.addWidget(label(pack["desc"], "muted"))
+        cl.addWidget(label(pack["apps"], "apps"))
+        cl.addStretch()
+        b = button(_("Instalar"), lambda _=False, p=pack: install_pack(p))
+        if LIVE:
+            b.setEnabled(False)
+            b.setToolTip(_("Disponible después de instalar QuantumBSD"))
+        cl.addWidget(b, alignment=Qt.AlignmentFlag.AlignLeft)
+        grid.addWidget(c, i // 2, i % 2)
+    lay.addLayout(grid)
+    lay.addStretch()
+    return w
+
+
+def choice_row(options, current, on_pick):
+    """Fila de botones excluyentes (como un selector segmentado)."""
+    row = QHBoxLayout()
+    group = QButtonGroup(row)
+    for value, text in options:
+        b = QPushButton(text)
+        b.setObjectName("choice")
+        b.setCheckable(True)
+        b.setChecked(value == current)
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
+        b.clicked.connect(lambda _=False, v=value: on_pick(v))
+        group.addButton(b)
+        row.addWidget(b)
+    row.addStretch()
+    row._group = group  # mantener la referencia viva
+    return row
+
+
+def timedate(*props):
+    """Valores de timedatectl show (NTP, Timezone, LocalRTC…)."""
+    try:
+        out = subprocess.run(["timedatectl", "show", *[f"-p{p}" for p in props]],
+                             capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    return dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
+
+
+def date_time_card(lay):
+    """Fecha y hora: automática (internet) o a mano, zona horaria y el arreglo para PCs con Windows."""
+    c, cl = card()
+    cl.addWidget(label(_("Fecha y hora"), "h2"))
+    cl.addWidget(label(_("Con internet la hora se pone sola. Si está mal, revisa la zona horaria o ajústala a mano."), "muted"))
+    info = timedate("NTP", "Timezone", "LocalRTC")
+    now = label("", "h2")
+    status = label("", "muted")
+
+    def tick():
+        now.setText(QLocale.system().toString(QDateTime.currentDateTime(), _("dddd d 'de' MMMM 'de' yyyy  ·  HH:mm:ss")).capitalize())
+    tick()
+    timer = QTimer(now)
+    timer.timeout.connect(tick)
+    timer.start(1000)
+    cl.addWidget(now)
+
+    procs = []
+
+    def run(cmd, ok_text, after=None):
+        """Ejecuta timedatectl sin congelar la ventana (puede pedir la contraseña)."""
+        p = QProcess(c)
+        procs.append(p)
+        status.setText(_("Aplicando…"))
+
+        def done(code, _st):
+            err = bytes(p.readAllStandardError()).decode(errors="ignore").strip()
+            if code == 0:
+                status.setText(ok_text)
+            elif "authoriz" in err.lower() or "dismiss" in err.lower() or "not authorized" in err.lower():
+                status.setText(_("Se canceló (hace falta tu contraseña)."))
+            else:
+                status.setText(_("No se pudo: ") + (err.splitlines()[-1] if err else _("error desconocido")))
+            if after:
+                after(code == 0)
+            procs.remove(p)
+        p.finished.connect(done)
+        p.start(cmd[0], cmd[1:])
+
+    # automática o manual
+    manual_box = QWidget()
+    ml = QHBoxLayout(manual_box)
+    ml.setContentsMargins(0, 0, 0, 0)
+    edit = QDateTimeEdit(QDateTime.currentDateTime())
+    edit.setCalendarPopup(True)
+    edit.setDisplayFormat("dd/MM/yyyy  HH:mm")
+    ml.addWidget(edit)
+
+    def apply_manual():
+        t = edit.dateTime().toString("yyyy-MM-dd HH:mm:00")
+        run(["timedatectl", "set-time", t], "Listo: hora cambiada.")
+    ml.addWidget(button(_("Aplicar"), apply_manual, primary=True))
+    ml.addStretch()
+
+    def pick_mode(v):
+        manual_box.setVisible(v == "manual")
+        if v == "manual":
+            edit.setDateTime(QDateTime.currentDateTime())
+        run(["timedatectl", "set-ntp", "false" if v == "manual" else "true"],
+            "Ahora la cambias tú." if v == "manual" else "Listo: la hora se pone sola con internet.")
+    cl.addLayout(choice_row([("auto", _("Automática")), ("manual", _("Manual"))],
+                            "auto" if info.get("NTP", "yes") == "yes" else "manual", pick_mode))
+    manual_box.setVisible(info.get("NTP", "yes") != "yes")
+    cl.addWidget(manual_box)
+
+    # zona horaria (con buscador)
+    cl.addWidget(label(_("Zona horaria"), "muted"))
+    zone = QComboBox()
+    zone.setEditable(True)
+    zone.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+    try:
+        zones = subprocess.run(["timedatectl", "list-timezones"], capture_output=True, text=True, timeout=5).stdout.split()
+    except (OSError, subprocess.SubprocessError):
+        zones = []
+    cur = info.get("Timezone", "")
+    for z in zones:
+        zone.addItem(z.replace("_", " "), z)
+    if cur in zones:
+        zone.setCurrentIndex(zones.index(cur))
+    comp = QCompleter([z.replace("_", " ") for z in zones], zone)
+    comp.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+    comp.setFilterMode(Qt.MatchFlag.MatchContains)
+    zone.setCompleter(comp)
+    zone.setMinimumWidth(320)
+
+    def pick_zone(_):
+        z = zone.currentData()
+        if z and z != timedate("Timezone").get("Timezone"):
+            run(["timedatectl", "set-timezone", z], f"Listo: zona horaria {z.replace('_', ' ')}.")
+    zone.activated.connect(pick_zone)
+    cl.addWidget(zone, alignment=Qt.AlignmentFlag.AlignLeft)
+
+    # PCs con Windows y Linux: Windows guarda la hora local en el reloj del PC y Linux la universal
+    win = QCheckBox(_("Uso Windows en este mismo PC (evita que la hora quede corrida al cambiar de sistema)"))
+    win.setChecked(info.get("LocalRTC", "no") == "yes")
+
+    def pick_rtc(on):
+        run(["timedatectl", "set-local-rtc", "1" if on else "0", "--adjust-system-clock"],
+            "Listo: el reloj del PC usa la hora local, como Windows." if on else "Listo: el reloj del PC usa la hora universal.",
+            lambda ok: win.blockSignals(True) or win.setChecked(on if ok else not on) or win.blockSignals(False))
+    win.toggled.connect(pick_rtc)
+    cl.addWidget(win)
+    cl.addWidget(status)
+    if LIVE:
+        c.setEnabled(False)
+        c.setToolTip(_("Disponible después de instalar QuantumBSD"))
+    lay.addWidget(c)
+
+
+def settings_page():
+    w, lay = page(_("Ajustes"), _("Teclado, pantallas, red, sonido y más. Para cambiar cómo se ve tu escritorio, usa Personalizar."))
+
+    # Lo visual vive en Personalizar (Quantum Shell)
+    c, cl = card("heroCard")
+    top = QHBoxLayout()
+    top.addWidget(icon("quantum-personalize", 48))
+    top.addSpacing(8)
+    col = QVBoxLayout()
+    col.addWidget(label(_("Personalizar"), "h2"))
+    col.addWidget(label(_("Estilos de un clic, modo claro u oscuro, color de acento, fondo de pantalla, "
+                        "barra de tareas, ventanas y animaciones. También con Super + P."), "muted"))
+    top.addLayout(col, 1)
+    top.addWidget(button(_("Abrir Personalizar"), open_personalize, primary=True))
+    cl.addLayout(top)
+    lay.addWidget(c)
+
+    # Idioma de Quantum (el shell cambia al instante; las apps, al volver a abrirlas)
+    c, cl = card()
+    cl.addWidget(label(_("Idioma"), "h2"))
+    cl.addWidget(label(_("El idioma de Quantum: la barra, los menús y las apps. Las apps abiertas cambian al volver a abrirlas, y las demás apps del sistema, al volver a iniciar sesión."), "muted"))
+    lcombo = QComboBox()
+    names = {"es": "Español", "en": "English", "pt": "Português (Brasil)", "fr": "Français", "de": "Deutsch", "it": "Italiano"}
+    langs = ["es"] + sorted(f.stem for f in Path(os.environ.get("QUANTUM_I18N", "/usr/local/share/quantum/i18n")).glob("*.json"))
+    lcur = theme_get("ui.language", "") or ""
+    lcombo.addItem(_("Automático (el del sistema)"), "")
+    for code in langs:
+        lcombo.addItem(names.get(code, code), code)
+        if code == lcur:
+            lcombo.setCurrentIndex(lcombo.count() - 1)
+    lcombo.currentIndexChanged.connect(lambda _i: theme_set("ui.language", lcombo.currentData()))
+    cl.addWidget(lcombo, alignment=Qt.AlignmentFlag.AlignLeft)
+    lay.addWidget(c)
+
+    # Teclado
+    c, cl = card()
+    cl.addWidget(label(_("Teclado"), "h2"))
+    cl.addWidget(label(_("Con varias distribuciones, cambia entre ellas con Alt + Shift."), "muted"))
+    combo = QComboBox()
+    cur = theme_get("keyboard.layout", "")
+    for value, text in KEYBOARDS:
+        combo.addItem(text, value)
+        if value == cur:
+            combo.setCurrentIndex(combo.count() - 1)
+    combo.currentIndexChanged.connect(lambda _: theme_set("keyboard.layout", combo.currentData()))
+    cl.addWidget(combo, alignment=Qt.AlignmentFlag.AlignLeft)
+    lay.addWidget(c)
+
+    # Fecha y hora
+    date_time_card(lay)
+
+    # Más ajustes (apps dedicadas)
+    lay.addWidget(label(_("Más ajustes"), "h2"))
+    tile_grid(lay, [
+        ("video-display", _("Pantallas"), _("Resolución, frecuencia, escala y varios monitores."),
+         _("Abrir"), lambda: launch("quantum-displays")),
+        ("preferences-desktop-display", _("Resolución a medida"), _("Si no aparece la resolución que usabas (por ejemplo 1920x1080 con cable VGA)."),
+         _("Elegir"), lambda: ResolutionDialog(w).exec()),
+        ("network-wireless", _("Red"), _("Wi-Fi, cable, VPN y contraseñas guardadas."),
+         _("Abrir"), lambda: launch("nm-connection-editor")),
+        ("bluetooth", _("Bluetooth"), _("Vincula audífonos, controles y teclados."),
+         _("Abrir"), lambda: launch("blueman-manager")),
+        ("audio-volume-high", _("Sonido"), _("Parlantes, micrófono y volumen por app."),
+         _("Abrir"), lambda: launch("pavucontrol")),
+        ("preferences-desktop-font", _("Apariencia de apps"), _("Fuentes, íconos y cursor de las apps GTK."),
+         _("Abrir"), lambda: launch("nwg-look")),
+    ])
+    lay.addStretch()
+    return w
+
+
+def open_personalize():
+    subprocess.Popen(["qs", "-c", "quantum", "ipc", "call", "shell", "personalize"])
+
+
+def pick_wallpaper(parent):
+    path, _sel = QFileDialog.getOpenFileName(parent, _("Elige un fondo de pantalla"), str(HOME / "Imágenes"),
+                                          "Imágenes (*.png *.jpg *.jpeg *.webp)")
+    if path:
+        subprocess.Popen(["quantum-theme", "wallpaper", path])
+
+
+def migrate_card():
+    """Pasar desde Windows: abre el asistente que trae lo copiado con «Pasar a Quantum»."""
+    c, cl = card()
+    row = QHBoxLayout()
+    row.addWidget(icon("quantum-migrate", 56))
+    row.addSpacing(12)
+    col = QVBoxLayout()
+    col.addWidget(label(_("Trae tus cosas de Windows"), "h2"))
+    col.addWidget(label(_("Tus archivos, tu foto, tu fondo, tus redes Wi-Fi, tus favoritos y hasta tus juegos de Steam. "
+                        "Primero copias todo a un pendrive con «Pasar a Quantum» en Windows; después lo conectas aquí."), "muted"))
+    row.addLayout(col, 1)
+    btns = QVBoxLayout()
+    btns.addWidget(button(_("Pasar mis cosas"), lambda: subprocess.Popen(["quantum-migrate"]), primary=True))
+    btns.addWidget(button(_("Preparar un pendrive"), lambda: subprocess.Popen(["quantum-migrate", "--preparar"])))
+    row.addLayout(btns)
+    cl.addLayout(row)
+    return c
+
+
+def windows_page():
+    w, lay = page(_("¿Vienes de Windows?"),
+                  _("Casi todo tiene un equivalente. Esta es tu guía rápida."))
+    if shutil.which("quantum-migrate"):
+        lay.addWidget(migrate_card())
+    c, cl = card()
+    cl.setSpacing(2)
+    for ic, win, quantum, keys in WINDOWS_EQUIV:
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 8, 0, 8)
+        row.addWidget(icon(ic, 30))
+        row.addSpacing(10)
+        left = label(win, "muted")
+        left.setMinimumWidth(230)
+        row.addWidget(left)
+        row.addWidget(label("→", "muted", wrap=False))
+        row.addSpacing(6)
+        row.addWidget(label(f"<b>{quantum}</b>"), 1)
+        if keys:
+            row.addWidget(label(keys, "shortcut", wrap=False))
+        cl.addLayout(row)
+    lay.addWidget(c)
+
+    tips, tl = card()
+    tl.addWidget(label(_("Atajos que vas a usar todo el día"), "h2"))
+    for keys, text in [
+        (_("Windows"), _("Abre el menú de apps. Escribe para buscar y presiona Enter.")),
+        (_("Win + A"), _("Centro de control: Wi-Fi, volumen, modo juego y notificaciones.")),
+        (_("Win + X"), _("Apagar, reiniciar o cerrar sesión.")),
+        (_("Win + L"), _("Bloquear la pantalla.")),
+        (_("Win + G"), _("Modo juego: apaga los efectos para tener más FPS.")),
+        (_("Alt + Tab"), _("Cambiar de ventana. Arrastra una ventana a un borde para acoplarla.")),
+    ]:
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 4, 0, 4)
+        key = label(keys, "shortcut", wrap=False)
+        key.setMinimumWidth(90)
+        key.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        row.addWidget(key)
+        row.addSpacing(12)
+        row.addWidget(label(text, "muted"), 1)
+        tl.addLayout(row)
+    tl.addSpacing(6)
+    tl.addWidget(label("<b>Puntos de restauración:</b> antes de cada actualización Quantum guarda una copia "
+                       "del sistema. Si algo sale mal, elígela en el menú de arranque.", "muted"))
+    lay.addWidget(tips)
+    lay.addStretch()
+    return w
+
+
+PERF = "/usr/local/lib/quantum/performance"
+
+
+def performance_card():
+    """Interruptor del modo rendimiento (repos de CachyOS + planificador para juegos)."""
+    c, cl = card()
+    row = QHBoxLayout()
+    row.addWidget(icon("speedometer", 48))
+    row.addSpacing(12)
+    col = QVBoxLayout()
+    col.addWidget(label(_("Modo rendimiento"), "h2"))
+    col.addWidget(label(_("Paquetes optimizados para tu procesador (repos de CachyOS) y un planificador "
+                        "pensado para juegos. Se puede desactivar cuando quieras."), "muted"))
+    state = label("", "apps")
+    col.addWidget(state)
+    row.addLayout(col, 1)
+    btn = button(_("Activar"), lambda: None, primary=True)
+    row.addWidget(btn)
+    cl.addLayout(row)
+
+    def refresh():
+        try:
+            out = subprocess.run([PERF, "status"], capture_output=True, text=True, timeout=5).stdout
+            st = dict(kv.split("=", 1) for kv in out.split())
+        except (OSError, subprocess.SubprocessError, ValueError):
+            st = {}
+        on = st.get("repo") == "on" or st.get("sched") == "on"
+        cpu = {"v4": _("Procesador compatible (x86-64-v4)"), "v3": _("Procesador compatible (x86-64-v3)"),
+               "old": _("Tu procesador solo admite el planificador para juegos")}.get(st.get("cpu"), "")
+        state.setText((_("Activado · ") if on else _("Desactivado · ")) + cpu)
+        btn.setText(_("Desactivar") if on else _("Activar"))
+        btn.setProperty("on", on)
+
+    def toggle():
+        on = btn.property("on")
+        run_in_terminal(_("Modo rendimiento"), f"sudo {PERF} {'disable' if on else 'enable'}")
+
+    btn.clicked.connect(toggle)
+    timer = QTimer(c, interval=4000, timeout=refresh)
+    timer.start()
+    refresh()
+    return c
+
+
+def system_page():
+    w, lay = page(_("Sistema"), _("Mantenimiento en un clic."))
+    lay.addWidget(performance_card())
+    tile_grid(lay, [
+        ("system-software-update", _("Actualizar todo"), _("Paquetes, controladores y aplicaciones de FreeBSD."),
+         _("Actualizar"), update_system),
+        ("document-revert", _("Puntos de restauración"), _("Mira las copias guardadas del sistema."),
+         _("Ver"), lambda: run_in_terminal(_("Puntos de restauración"), "/sbin/zfs list -t snapshot")),
+        ("network-server", _("Servidores más rápidos"), _("Busca los espejos de descarga más rápidos para ti."),
+         _("Buscar"), lambda: run_in_terminal(
+             _("Espejos más rápidos"),
+             "pkexec /usr/local/libexec/quantum-bsd/maintenance catalog")),
+        ("edit-clear-all", _("Liberar espacio"), _("Borra paquetes viejos de la caché."),
+         _("Limpiar"), lambda: run_in_terminal(
+             _("Liberar espacio"), "pkexec /usr/local/libexec/quantum-bsd/maintenance clean")),
+        ("security-high", _("Antivirus"), _("Analiza tus descargas, escritorio y documentos en busca de virus (ClamAV)."),
+         _("Analizar"), lambda: run_in_terminal(_("Antivirus"), "/usr/local/lib/quantum/antivirus")),
+        ("quantum-drivers", _("Drivers"), _("Revisa tu tarjeta gráfica e instala el driver de NVIDIA con un clic."),
+         _("Abrir"), lambda: launch("quantum-drivers")),
+        ("utilities-system-monitor", _("Mi PC"), _("Procesador, gráfica, memoria y uso en tiempo real."),
+         _("Abrir"), lambda: run_in_terminal(_("Mi PC"), "/usr/bin/top")),
+        ("utilities-terminal", _("Información del sistema"), _("Un resumen bonito para compartir tu escritorio."),
+         _("Mostrar"), lambda: run_in_terminal(_("QuantumBSD"), "/usr/bin/uname -a; /sbin/sysctl hw.model hw.ncpu hw.physmem")),
+    ], live_disabled=True)
+    lay.addStretch()
+    return w
+
+
+# Quienes hacen Quantum. Los nombres se completan cuando cada colaborador lo autorice.
+CREDITS = [
+    # la foto es Beatrice (Re:Zero), su personaje favorito; de ahí el «supongo»
+    ("/usr/local/share/quantum/credits/telmo.png", "Telmo", _("Creador del proyecto"),
+     _("Idea, diseño y desarrollo de QuantumBSD… supongo.")),
+    ("/usr/local/share/quantum/credits/lauty.png", _("Lauty"), _("Multiusos"),
+     "Primer colaborador oficial. Creó el Discord de Quantum (discord.gg/cKzypYQsM) y ayuda en todo lo que haga falta."),
+    ("/usr/local/share/quantum/credits/naoko.png", "Naoko", _("Soporte y comunidad"),
+     _("Ayuda en el servidor de Discord: responde dudas, atiende los tickets y acompaña a quienes llegan a Quantum.")),
+    ("/usr/local/share/quantum/credits/interactive-proyects.png", _("Interactive proyects"), _("Diseño web y Aurora"),
+     _("Mejoró la página web de Quantum y adaptó MacShell a Quantum: así nació Aurora, el quinto estilo del escritorio.")),
+    ("preferences-desktop", "0-ss", _("Creó MacShell"),
+     _("Creador de MacShell, la base de Aurora. Gracias por compartirlo con licencia libre (github.com/0-ss/MacShell).")),
+    ("/usr/local/share/quantum/credits/ilyamiro.png", "ilyamiro", _("Inspiró Serpantium"),
+     _("Creador de Serpantinum, el escritorio que inspiró a Serpantium. Gracias por compartir tu trabajo (@ilyamiro.dev).")),
+]
+OPEN_SOURCE = [_("Arch Linux"), _("Wayfire"), _("Quickshell"), _("Calamares"), "matugen", _("Papirus"),
+               _("Material Symbols"), _("Inter"), _("CachyOS")]
+
+
+def credits_page():
+    w, lay = page(_("Créditos"), _("QuantumBSD existe gracias a estas personas. Hecho con la comunidad."))
+    grid = QGridLayout()
+    grid.setSpacing(14)
+    for i, (ic, name, role, desc) in enumerate(CREDITS):
+        c, cl = card("heroCard" if i == 0 else "card")
+        cl.addWidget(icon(ic, 56), alignment=Qt.AlignmentFlag.AlignHCenter)
+        n = label(name, "h2")
+        n.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        cl.addWidget(n)
+        r = label(role.upper(), "apps")
+        r.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        cl.addWidget(r)
+        d = label(desc, "muted")
+        d.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        cl.addWidget(d)
+        grid.addWidget(c, i // 2, i % 2)
+    lay.addLayout(grid)
+    lay.addWidget(label(_("Y a todos los que comentan, prueban y comparten: cada idea ayuda a decidir "
+                        "qué llega en la próxima versión."), "lead"))
+    # un guiño: el personaje favorito de quien creó Quantum
+    lay.addWidget(label(_("Y a Beatrice, que vigila estos créditos desde la foto de Telmo… supongo."), "muted"))
+    lay.addSpacing(8)
+    lay.addWidget(label(_("Construido sobre software libre"), "h2"))
+    lay.addWidget(label(" · ".join(OPEN_SOURCE), "muted"))
+    lay.addStretch()
+    return w
+
+
+def community_page():
+    w, lay = page(_("Comunidad"),
+                  _("QuantumBSD es libre y lo hacemos entre todos. Pregunta, reporta errores o comparte tu escritorio."))
+    links = [
+        ("discord", _("Discord"), _("Pregunta, ayuda a otros, comparte tus estilos y colabora con el proyecto."),
+         "https://discord.gg/cKzypYQsM"),
+        ("web-browser", _("Página web"), _("Novedades, capturas y descargas."), "https://quantumlinux-arch.github.io"),
+        ("github", _("GitHub"), _("Código, errores y sugerencias."), "https://github.com/QuantumLinux-arch"),
+        ("tiktok", _("TikTok"), _("El diario de cómo se crea Quantum: @quantum.os"), "https://www.tiktok.com/@quantum.os"),
+        ("help-browser", _("Wiki de Arch"), _("La documentación más completa de Linux (Quantum se basa en Arch)."),
+         "https://wiki.archlinux.org/title/Main_page_(Espa%C3%B1ol)"),
+        ("applications-games", _("ProtonDB"), _("Revisa qué tan bien corre un juego antes de comprarlo."),
+         "https://www.protondb.com"),
+    ]
+    # Ayuda y sugerencias: lo lee directamente quien hace Quantum
+    c, cl = card("heroCard")
+    row = QHBoxLayout()
+    row.addWidget(icon("quantum-ayuda", 48))
+    row.addSpacing(10)
+    col = QVBoxLayout()
+    col.addWidget(label(_("Ayuda y sugerencias"), "h2"))
+    col.addWidget(label(_("¿Algo no funciona o tienes una idea? Cuéntanos: lo lee directamente quien hace Quantum."), "muted"))
+    row.addLayout(col, 1)
+    row.addWidget(button(_("Reportar un problema"), lambda _=False: launch("quantum-ayuda", "--problema")))
+    row.addWidget(button(_("Enviar una idea"), lambda _=False: launch("quantum-ayuda", "--sugerencia")))
+    cl.addLayout(row)
+    lay.addWidget(c)
+    for ic, title, desc, url in links:
+        c, cl = card()
+        row = QHBoxLayout()
+        row.addWidget(icon(ic, 40))
+        row.addSpacing(10)
+        col = QVBoxLayout()
+        col.addWidget(label(title, "h2"))
+        col.addWidget(label(desc, "muted"))
+        row.addLayout(col, 1)
+        row.addWidget(button(_("Abrir"), lambda _=False, u=url: open_url(u)))
+        cl.addLayout(row)
+        lay.addWidget(c)
+    lay.addStretch()
+    return w
+
+
+# ------------------------------------------------------------------ acciones
+
+def update_system():
+    # quantum-update muestra qué cambia (primero las mejoras de Quantum) y avisa a la barra
+    launch("quantum-update")
+
+
+def install_pack(pack):
+    run_in_terminal(_("Instalando: {0}").format(pack['title']), pack_command(pack))
+
+
+# ------------------------------------------------- apps elegidas al instalar
+# El instalador deja en PENDING_APPS las apps de «Tus apps» que no se instalaron
+# durante la instalación (porque eligieron «Al primer inicio» o no había internet).
+PENDING_APPS = Path(os.environ.get("QUANTUM_PENDING_APPS", "/var/lib/quantum/pending-apps"))
+APPS_DONE = STATE / "apps-done"
+APP_ICONS = SHARE / "app-icons"   # íconos de Flathub de las apps del instalador
+
+
+AI_PENDING = Path(os.environ.get("QUANTUM_AI_PENDING", "/var/lib/quantum/ai-model"))
+
+
+def pending_apps():
+    try:
+        rows = [l.split("\t", 1) for l in PENDING_APPS.read_text().splitlines() if l.strip()]
+    except OSError:
+        rows = []
+    try:
+        model = AI_PENDING.read_text().strip()
+        if model:
+            rows.append(["ai:" + model, _("Asistente con IA")])
+    except OSError:
+        pass
+    done = set(APPS_DONE.read_text().split()) if APPS_DONE.exists() else set()
+    return [(r[0], r[1] if len(r) > 1 else r[0]) for r in rows if r[0] not in done]
+
+
+class ResolutionDialog(QDialog):
+    """Resolución a medida: para pantallas que no le informan al PC sus resoluciones (cable VGA, adaptadores,
+    KVM) y por eso no ofrecen 1920x1080 en Pantallas. Se aplica al instante con wlr-randr; si en 15 s no se
+    confirma (p. ej. la pantalla quedó en negro), vuelve sola a la anterior. Al mantenerla se guarda con
+    quantum-theme save-outputs, así sigue igual al reiniciar."""
+
+    # las bajas sirven para jugar más fluido en PCs modestos (reporte #38 / #45)
+    COMMON = [(1920, 1080), (1680, 1050), (1600, 900), (1440, 900), (1366, 768), (1280, 1024), (1280, 720), (1024, 768),
+              (1024, 576), (960, 540), (854, 480)]
+    WAIT = 20
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(_("Resolución a medida"))
+        self.setMinimumWidth(560)
+        self.outputs = self.read_outputs()
+        self.prev = None                 # (salida, args de wlr-randr para volver)
+        self.left = 0
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(28, 26, 28, 24)
+        lay.setSpacing(12)
+        lay.addWidget(label(_("Resolución a medida"), "h1"))
+        self.lead = label(_("Si tu pantalla no ofrece la resolución que usabas en Windows (pasa con cables VGA o "
+                            "adaptadores), o quieres una más baja para jugar más fluido, elígela aquí. Si algo sale mal, "
+                            "vuelve sola a la anterior en 20 segundos."), "lead")
+        lay.addWidget(self.lead)
+        c, cl = card()
+        self.form = c
+        cl.setSpacing(10)
+        if not self.outputs:
+            cl.addWidget(label(_("No se pudieron leer las pantallas."), "muted"))
+        self.out = QComboBox()
+        for o in self.outputs:
+            cur = self.current(o)
+            txt = (o.get("description") or o["name"]).strip()
+            self.out.addItem(f"{o['name']} · {txt[:40]}" + (f"  ({cur[0]}x{cur[1]})" if cur else ""), o["name"])
+        cl.addWidget(label(_("Pantalla"), "h2"))
+        cl.addWidget(self.out)
+        cl.addWidget(label(_("Resolución"), "h2"))
+        self.res = QComboBox()
+        self.res.setEditable(True)
+        for w, h in self.COMMON:
+            self.res.addItem(f"{w}x{h}")
+        cl.addWidget(self.res)
+        cl.addWidget(label(_("También puedes escribir otra, por ejemplo 1920x1200."), "muted"))
+        cl.addWidget(label(_("Frecuencia"), "h2"))
+        self.hz = QComboBox()
+        for hz in (60, 75, 50, 59.94):
+            self.hz.addItem(f"{hz:g} Hz", float(hz))
+        cl.addWidget(self.hz)
+        lay.addWidget(c)
+        self.info = label("", "muted")
+        lay.addWidget(self.info)
+        row = QHBoxLayout()
+        row.addStretch()
+        self.btn_close = button(_("Cerrar"), self.reject)
+        self.btn_apply = button(_("Aplicar"), self.apply, primary=True)
+        self.btn_revert = button(_("Volver a la anterior"), self.revert)
+        self.btn_keep = button(_("Mantener"), self.keep, primary=True)
+        for b in (self.btn_close, self.btn_revert, self.btn_apply, self.btn_keep):
+            row.addWidget(b)
+        lay.addLayout(row)
+        self.timer = QTimer(self)
+        self.timer.setInterval(1000)
+        self.timer.timeout.connect(self.tick)
+        self.confirming(False)
+        self.btn_apply.setEnabled(bool(self.outputs))
+
+    @staticmethod
+    def read_outputs():
+        try:
+            data = json.loads(subprocess.run(["wlr-randr", "--json"], capture_output=True, text=True,
+                                             timeout=10, check=True).stdout)
+            return [o for o in data if o.get("enabled", True) and o.get("name")]
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return []
+
+    @staticmethod
+    def current(o):
+        m = next((m for m in o.get("modes", []) if m.get("current")), None)
+        return (m["width"], m["height"], float(m.get("refresh") or 60)) if m else None
+
+    def confirming(self, on):
+        # al confirmar, la ventana se achica a un aviso chico, centrado y al frente: con una resolución baja
+        # (p. ej. 1000x555) la ventana entera no cabía y el botón «Mantener» quedaba fuera de la pantalla,
+        # así que no se podía confirmar y a los 15 s volvía sola a la anterior (reportes #38 y #45)
+        self.lead.setVisible(not on)
+        self.form.setVisible(not on)
+        self.btn_keep.setDefault(on)
+        self.btn_apply.setDefault(not on)
+        if on:
+            self.setMinimumWidth(0)
+            QTimer.singleShot(150, self.compact)
+        else:
+            self.setMinimumWidth(560)
+            QTimer.singleShot(0, self.adjustSize)
+        self.btn_apply.setVisible(not on)
+        self.btn_close.setVisible(not on)
+        self.btn_keep.setVisible(on)
+        self.btn_revert.setVisible(on)
+        self.out.setEnabled(not on)
+        self.res.setEnabled(not on)
+        self.hz.setEnabled(not on)
+
+    def apply(self):
+        m = re.fullmatch(r"\s*(\d{3,5})\s*[xX×]\s*(\d{3,5})\s*", self.res.currentText())
+        if not m:
+            self.info.setText(_("Escribe la resolución como ANCHOxALTO, por ejemplo 1920x1080."))
+            return
+        w, h = int(m.group(1)), int(m.group(2))
+        hz = self.hz.currentData()
+        name = self.out.currentData()
+        o = next(o for o in self.outputs if o["name"] == name)
+        cur = self.current(o)
+        # para volver: el modo de la lista si había uno; si no, el mismo tamaño como modo a medida
+        back = (["--mode", f"{cur[0]}x{cur[1]}@{cur[2]:.3f}Hz"] if cur else ["--preferred"])
+        self.prev = (name, back)
+        self.chosen = (name, w, h, hz)
+        r = subprocess.run(["wlr-randr", "--output", name, "--custom-mode", f"{w}x{h}@{hz:g}Hz"],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            self.info.setText(_("Tu pantalla no aceptó esa resolución: {0}").format((r.stderr or r.stdout).strip()[:160]))
+            return
+        self.left = self.WAIT
+        self.confirming(True)
+        self.tick()
+        self.timer.start()
+
+    def compact(self):
+        self.adjustSize()
+        scr = (self.screen() or QApplication.primaryScreen()).availableGeometry()
+        self.resize(min(self.width(), scr.width() - 20), self.sizeHint().height())
+        self.move(scr.center().x() - self.width() // 2, scr.center().y() - self.height() // 2)
+        self.raise_(); self.activateWindow(); self.btn_keep.setFocus()
+
+    def tick(self):
+        self.info.setText(_("¿Se ve bien? Si no confirmas, vuelve a la anterior en {0} s.").format(self.left))
+        self.left -= 1
+        if self.left < 0:
+            self.revert()
+
+    def revert(self):
+        self.timer.stop()
+        if self.prev:
+            subprocess.run(["wlr-randr", "--output", self.prev[0], *self.prev[1]], capture_output=True)
+        self.confirming(False)
+        self.info.setText(_("Volvió a la resolución anterior."))
+
+    def keep(self):
+        self.timer.stop()
+        name, w, h, hz = self.chosen
+        r = subprocess.run(["quantum-theme", "save-outputs", f"{name}={w}x{h}@{hz:g}"], capture_output=True, text=True)
+        self.confirming(False)
+        self.info.setText(_("Listo: {0}x{1} quedó guardada y se mantiene al reiniciar.").format(w, h) if r.returncode == 0
+                          else _("Se aplicó, pero no se pudo guardar para el próximo inicio."))
+        self.outputs = self.read_outputs()
+
+
+class PendingAppsDialog(QDialog):
+    """Instala (de Flathub, para este usuario) las apps elegidas en el instalador."""
+
+    def __init__(self, apps, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(_("Terminando de instalar tus apps"))
+        self.setMinimumWidth(540)
+        self.setSizeGripEnabled(False)
+        self.apps = apps
+        self.i = -1
+        self.failed = []
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(28, 26, 28, 24)
+        lay.setSpacing(12)
+        lay.addWidget(label(_("Terminando de instalar tus apps"), "h1"))
+        lay.addWidget(label(_("Son las que elegiste al instalar Quantum. Puedes seguir usando tu PC mientras tanto."), "lead"))
+        self.rows = []
+        c, cl = card()
+        cl.setSpacing(12)
+        for app_id, name in apps:
+            row = QHBoxLayout()
+            png = APP_ICONS / ("quantum-assistant.png" if app_id.startswith("ai:") else f"{app_id}.png")
+            row.addWidget(icon(str(png) if png.exists() else "package-x-generic", 36))
+            row.addSpacing(6)
+            row.addWidget(label(name, "h2"), 1)
+            st = label(_("En espera"), "muted", wrap=False)
+            row.addWidget(st)
+            cl.addLayout(row)
+            self.rows.append(st)
+        lay.addWidget(c)
+        self.bar = QProgressBar()
+        self.bar.setRange(0, len(apps))
+        self.bar.setTextVisible(False)
+        self.bar.setFixedHeight(8)
+        lay.addWidget(self.bar)
+        self.info = label("", "muted")
+        lay.addWidget(self.info)
+        btns = QHBoxLayout()
+        btns.addStretch()
+        self.retry = button(_("Reintentar"), self.start)
+        self.retry.hide()
+        self.close_btn = button(_("Ocultar"), self.hide)
+        btns.addWidget(self.retry)
+        btns.addWidget(self.close_btn)
+        lay.addLayout(btns)
+        self.proc = QProcess(self)
+        self.proc.finished.connect(self.one_done)
+        QTimer.singleShot(300, self.start)
+
+    def start(self):
+        self.retry.hide()
+        self.failed = []
+        self.i = -1
+        subprocess.run(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub",
+                        "https://dl.flathub.org/repo/flathub.flatpakrepo"], capture_output=True)
+        self.next()
+
+    def next(self):
+        self.i += 1
+        if self.i >= len(self.apps):
+            return self.finish()
+        if self.rows[self.i].text() == "Lista":
+            return self.next()
+        self.rows[self.i].setText(_("Descargando…"))
+        self.info.setText(_("Instalando {0} ({1} de {2})").format(self.apps[self.i][1], self.i + 1, len(self.apps)))
+        app_id = self.apps[self.i][0]
+        if app_id.startswith("ai:"):
+            # modelo de Ollama. Si al instalar Quantum no había internet, Ollama no quedó instalado y «ollama pull»
+            # fallaba siempre (reporte #28): primero se instala y se enciende su servicio si hace falta.
+            script = ("command -v ollama >/dev/null || pkexec pacman -S --needed --noconfirm ollama || exit 1; "
+                      "systemctl is-active --quiet ollama || pkexec systemctl enable --now ollama || exit 1; "
+                      "for i in 1 2 3 4 5 6 7 8 9 10; do ollama list >/dev/null 2>&1 && break; sleep 1; done; "
+                      'exec ollama pull "$1"')
+            self.proc.start("sh", ["-c", script, "sh", app_id[3:]])
+        else:
+            self.proc.start("flatpak", ["install", "--user", "-y", "--noninteractive", "flathub", app_id])
+
+    def one_done(self, code, _status):
+        app_id = self.apps[self.i][0]
+        if code == 0:
+            self.rows[self.i].setText(_("Lista"))
+            APPS_DONE.parent.mkdir(parents=True, exist_ok=True)
+            with APPS_DONE.open("a") as f:
+                f.write(app_id + "\n")
+        else:
+            self.rows[self.i].setText(_("No se pudo"))
+            self.failed.append(app_id)
+        self.bar.setValue(self.i + 1)
+        self.next()
+
+    def finish(self):
+        app = QApplication.instance()
+        app.setQuitOnLastWindowClosed(True)
+        if not any(w.isVisible() for w in app.topLevelWidgets() if w is not self):
+            # el Centro ya se cerró: avisar con una notificación y salir
+            msg = _("Algunas apps no se pudieron instalar") if self.failed else _("Tus apps ya están listas")
+            subprocess.Popen(["notify-send", "-i", "quantum-linux", "Quantum", msg])
+            return app.quit()
+        if self.failed:
+            self.info.setText(_("Algunas apps no se pudieron instalar. Revisa tu conexión a internet y prueba otra vez. "
+                              "Si cierras, lo intentaremos de nuevo la próxima vez que entres."))
+            self.retry.show()
+            self.close_btn.setText(_("Cerrar"))
+        else:
+            self.info.setText(_("¡Listo! Tus apps ya están en el menú de inicio."))
+            self.close_btn.setText(_("Listo"))
+        self.show()
+
+    def closeEvent(self, e):
+        # si se cierra mientras descarga, sigue en segundo plano
+        if self.proc.state() != QProcess.ProcessState.NotRunning:
+            e.ignore()
+            self.hide()
+        else:
+            super().closeEvent(e)
+
+
+# ------------------------------------------------------------------- ventana
+
+class CenterWindow(QMainWindow):
+    instance = None
+    PAGES = [
+        ("inicio", "go-home", _("Inicio"), home_page),
+        ("apps", "user-identity", _("Tu perfil"), packs_page),
+        ("ajustes", "preferences-system", _("Ajustes"), settings_page),
+        ("windows", "preferences-desktop-display", _("Vengo de Windows"), windows_page),
+        ("sistema", "computer", _("Sistema"), system_page),
+        ("comunidad", "system-users", _("Comunidad"), community_page),
+        ("creditos", "applications-development", _("Créditos"), credits_page),
+    ]
+
+    def __init__(self, conf):
+        super().__init__()
+        CenterWindow.instance = self
+        self.conf = conf
+        self.setWindowTitle(_("Centro Quantum"))
+        self.setWindowIcon(QIcon.fromTheme("quantum-center", QIcon.fromTheme("quantum-linux")))
+        self.resize(1100, 720)
+        self.setMinimumSize(900, 600)
+
+        root = QWidget()
+        rl = QHBoxLayout(root)
+        rl.setContentsMargins(0, 0, 0, 0)
+        rl.setSpacing(0)
+
+        sidebar = QFrame()
+        sidebar.setObjectName("sidebar")
+        sidebar.setFixedWidth(250)
+        sl = QVBoxLayout(sidebar)
+        sl.setContentsMargins(16, 24, 16, 20)
+        sl.setSpacing(4)
+
+        wordmark = QLabel()
+        dark = colors().get("mode", "dark") != "light"
+        pm = QPixmap(str(LOGOS / ("quantum-wordmark-light.svg" if dark else "quantum-wordmark-dark.svg")))
+        if not pm.isNull():
+            wordmark.setPixmap(pm.scaledToWidth(190, Qt.TransformationMode.SmoothTransformation))
+        else:
+            wordmark.setText(_("Quantum"))
+            wordmark.setObjectName("h1")
+        sl.addWidget(wordmark)
+        sl.addSpacing(24)
+
+        self.stack = QStackedWidget()
+        self.buttons = {}
+        self.factories = {}
+        self.pages = {}
+        group = QButtonGroup(self)
+        for i, (key, ic, title, factory) in enumerate(self.PAGES):
+            b = QPushButton("  " + title)
+            b.setObjectName("navButton")
+            b.setIcon(QIcon.fromTheme(ic))
+            b.setIconSize(QSize(20, 20))
+            b.setCheckable(True)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(lambda _=False, k=key: self.go(k))
+            group.addButton(b)
+            sl.addWidget(b)
+            self.buttons[key] = (i, b)
+            self.factories[key] = factory
+        sl.addStretch()
+
+        if not LIVE:
+            auto = QCheckBox(_("Mostrar al iniciar sesión"))
+            auto.setChecked(conf.get("autostart", True))
+            auto.toggled.connect(self.set_autostart)
+            sl.addWidget(auto)
+            sl.addSpacing(8)
+        sl.addWidget(label(_("QuantumBSD {0} «{1}»").format(VERSION, CODENAME) + (_(" · en vivo") if LIVE else ""), "version"))
+
+        rl.addWidget(sidebar)
+        rl.addWidget(self.stack, 1)
+        self.setCentralWidget(root)
+        self.go("inicio")
+
+    def go(self, key):
+        # Las páginas se construyen al abrirlas por primera vez: al iniciar solo
+        # se crea «Inicio», así quantum-center ocupa bastante menos memoria.
+        if key not in self.buttons:
+            key = "inicio"
+        idx, b = self.buttons[key]
+        b.setChecked(True)
+        widget = self.pages.get(key)
+        if widget is None:
+            widget = self.factories[key]()
+            self.pages[key] = widget
+            self.stack.addWidget(widget)
+        self.stack.setCurrentWidget(widget)
+
+    def set_autostart(self, on):
+        self.conf["autostart"] = on
+        CENTER_CONF.parent.mkdir(parents=True, exist_ok=True)
+        CENTER_CONF.write_text(json.dumps(self.conf, indent=2) + "\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=_("Centro Quantum"))
+    parser.add_argument("--autostart", action="store_true",
+                        help=_("modo inicio de sesión: no abre si el usuario lo desactivó"))
+    parser.add_argument("--page", default="inicio",
+                        help=_("página inicial: inicio, apps, ajustes, windows, sistema, comunidad"))
+    parser.add_argument("--screenshot", metavar="ARCHIVO",
+                        help=_("guarda una captura de cada página (para desarrollo)"))
+    args, qt_args = parser.parse_known_args()
+
+    conf = read_json(CENTER_CONF)
+    if args.autostart and not LIVE and not conf.get("autostart", True) and not pending_apps():
+        return 0
+
+    app = QApplication([sys.argv[0]] + qt_args)
+    app.setApplicationName("quantum-center")
+    app.setDesktopFileName("quantum-center")
+    if "Inter" in QFontDatabase.families():
+        app.setFont(QFont("Inter", 10))
+    app.setStyleSheet(stylesheet(colors()))
+
+    # Los colores cambian en vivo cuando quantum-theme los regenera (fondo, modo claro/oscuro)
+    watcher = QFileSystemWatcher(app)
+    colors_file = STATE / "colors.json"
+
+    def watch():
+        STATE.mkdir(parents=True, exist_ok=True)
+        for path in (str(STATE), str(colors_file)):
+            if Path(path).exists() and path not in watcher.files() + watcher.directories():
+                watcher.addPath(path)
+
+    def restyle(*_):
+        app.setStyleSheet(stylesheet(colors()))
+        watch()  # quantum-theme reemplaza el archivo: hay que volver a vigilarlo
+
+    debounce = QTimer(app, singleShot=True, interval=120, timeout=restyle)
+    watcher.fileChanged.connect(lambda *_: debounce.start())
+    watcher.directoryChanged.connect(lambda *_: debounce.start())
+    watch()
+
+    win = CenterWindow(conf)
+    if args.screenshot:
+        win.show()
+        base = Path(args.screenshot)
+        for key, *_rest in CenterWindow.PAGES:
+            win.go(key)
+            app.processEvents()
+            win.grab().save(str(base.with_name(f"{base.stem}-{key}{base.suffix}")))
+        return 0
+    win.go(args.page)
+    win.show()
+    if not LIVE:
+        apps = pending_apps()
+        if apps:
+            dlg = PendingAppsDialog(apps, win)
+            dlg.show()
+            # cerrar el Centro no corta las descargas: se sale al terminar
+            app.setQuitOnLastWindowClosed(False)
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

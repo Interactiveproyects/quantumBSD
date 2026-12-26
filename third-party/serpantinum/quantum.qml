@@ -32,5 +32,4 @@ ShellRoot {
         function wallpaper(): void { ShellRouter.toggle("wallpaper"); }
         function close(): void { ShellRouter.closeAll(); }
     }
-    Component.onCompleted: console.info("QBSD_SERPANTINUM_ORIGINAL_READY")
 }

@@ -31,6 +31,19 @@ Scope {
     id: desktopRoot
     property bool startupRevealed: false
     onStartupRevealedChanged: Shell.nativeSessionReady = startupRevealed
+    // Los paneles grandes se crean la primera vez que se abren (ahorra memoria en reposo).
+    property bool launcherLoaded: false
+    property bool controlCenterLoaded: false
+    property bool dashboardLoaded: false
+    property bool sessionLoaded: false
+    property int pendingDashboardTab: 0
+    Connections {
+        target: Shell
+        function onLauncherOpenChanged(): void { if (Shell.launcherOpen) desktopRoot.launcherLoaded = true; }
+        function onControlCenterOpenChanged(): void { if (Shell.controlCenterOpen) desktopRoot.controlCenterLoaded = true; }
+        function onDashboardOpenChanged(): void { if (Shell.dashboardOpen) desktopRoot.dashboardLoaded = true; }
+        function onSessionOpenChanged(): void { if (Shell.sessionOpen) desktopRoot.sessionLoaded = true; }
+    }
     Background {}
     MateriumNative {}
     SerpantinumNative {}
@@ -51,13 +64,26 @@ Scope {
     Lock {}
     Popups {}
     Osd {}
-    Launcher {}
-    ControlCenter {}
-    Dashboard {}
+    LazyLoader { active: desktopRoot.launcherLoaded; Launcher {} }
+    LazyLoader { active: desktopRoot.controlCenterLoaded; ControlCenter {} }
+    LazyLoader {
+        id: dashboardLoader
+        active: desktopRoot.dashboardLoaded
+        Dashboard {}
+        onItemChanged: if (item) { item.tab = desktopRoot.pendingDashboardTab; desktopRoot.pendingDashboardTab = 0; }
+    }
+    IpcHandler {
+        target: "dashboard"
+        function open(tab: int): void {
+            if (!dashboardLoader.item) desktopRoot.pendingDashboardTab = tab;
+            if (!Shell.dashboardOpen) Shell.toggleDashboard();
+            if (dashboardLoader.item) dashboardLoader.item.tab = tab;
+        }
+    }
     WallpaperPicker {}
     Personalize {}
     Assistant {}
-    SessionMenu {}
+    LazyLoader { active: desktopRoot.sessionLoaded; SessionMenu {} }
     SnapLayouts {}
     LazyLoader { active: !Aurora.bar && !Shell.materiumNativeReady; Island {} }   // con la barra de Aurora no hay isla
     GameModeFx {}

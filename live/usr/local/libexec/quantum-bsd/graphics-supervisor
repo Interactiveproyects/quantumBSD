@@ -147,9 +147,9 @@ def main(config, arguments):
             return 0 if stopping else (status if status >= 0 else 128 - status)
         status = child.poll()
         cleanup()
-        if stopping or status == 0:
+        if stopping:
             return 0
-        log(f"{mode} startup unsuccessful; trying next renderer")
+        log(f"{mode} startup unsuccessful (status={status}); trying next renderer")
     log("all graphical startup attempts failed")
     return 1
 

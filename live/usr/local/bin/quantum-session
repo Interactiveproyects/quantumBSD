@@ -45,6 +45,16 @@ if /usr/sbin/pciconf -l | /usr/bin/grep -Eq 'class=0x03[0-9a-f]+ .*vendor=0x10de
  export QSG_RENDER_LOOP="${QSG_RENDER_LOOP:-basic}"
  export QSG_USE_SIMPLE_ANIMATION_DRIVER="${QSG_USE_SIMPLE_ANIMATION_DRIVER:-1}"
 fi
+uid=$(id -u)
+runtime="${XDG_RUNTIME_DIR:-/var/run/user/$uid}"
+if [ ! -d "$runtime" ] || [ ! -w "$runtime" ] || [ "$(stat -f %u "$runtime" 2>/dev/null || echo invalid)" != "$uid" ]; then
+    runtime="/var/run/user/$uid"
+fi
+if [ ! -d "$runtime" ] || [ ! -w "$runtime" ] || [ "$(stat -f %u "$runtime" 2>/dev/null || echo invalid)" != "$uid" ]; then
+    runtime=$(mktemp -d "/tmp/quantum-runtime-$uid.XXXXXXXX")
+fi
+chmod 700 "$runtime"
+export XDG_RUNTIME_DIR="$runtime"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/quantum"
 mkdir -p "$state"
 rm -f "$state/gamemode"

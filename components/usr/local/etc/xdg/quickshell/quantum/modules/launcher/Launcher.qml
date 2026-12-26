@@ -39,7 +39,7 @@ PanelWindow {
 
     readonly property string user: Quickshell.env("USER") ?? ""
 
-    onOpenChanged: {
+    function syncOpen(): void {
         menuIndex = -1;
         enterAnim.to = open ? 1 : 0;
         enterAnim.duration = open ? 340 : 170;
@@ -52,6 +52,8 @@ PanelWindow {
         if (clipMode)
             Clipboard.refresh();
     }
+    onOpenChanged: syncOpen()
+    Component.onCompleted: if (open && !enterAnim.running) syncOpen()   // LazyLoader: se crea ya abierto
 
     readonly property var results: clipMode
         ? Clipboard.entries.filter(e => Apps.normalize(e.text).includes(Apps.normalize(search.text)))

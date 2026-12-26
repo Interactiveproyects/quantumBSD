@@ -1,0 +1,34 @@
+#!/bin/sh
+# Prepare a writable live session while keeping the large userland on the USB.
+# RAM optimization: keep read-only /usr/local/etc/xdg/quickshell on the USB
+# instead of copying its 157 MB into /ram.
+ram=$(/sbin/sysctl -n hw.physmem); ram=$((ram * 60 / 100)); if [ "$ram" -lt 1610612736 ]; then ram=1610612736; fi; if [ "$ram" -gt 6442450944 ]; then ram=6442450944; fi
+/sbin/mount -t tmpfs -o size=$ram tmpfs /ram
+
+for directory in etc var usr/home root; do
+	mkdir -p "/ram/$directory"
+	/bin/cp -Rp "/$directory/." "/ram/$directory/"
+	/sbin/mount -t nullfs "/ram/$directory" "/$directory"
+done
+
+# Copy /usr/local/etc except the read-only quickshell tree.
+mkdir -p /ram/usr/local/etc /ram/usr/local/etc/xdg /ram/usr/local/etc/xdg/quickshell
+(cd /usr/local/etc && /usr/bin/find . -mindepth 1 -maxdepth 1 ! -name xdg -exec /bin/cp -Rp {} /ram/usr/local/etc/ \;)
+(cd /usr/local/etc/xdg && /usr/bin/find . -mindepth 1 -maxdepth 1 ! -name quickshell -exec /bin/cp -Rp {} /ram/usr/local/etc/xdg/ \;)
+
+# Keep a read-only reference to the original tree, then mount the writable copy
+# and finally expose quickshell at its expected path (child mount after parent).
+mkdir -p /ram/.quantum-quickshell
+/sbin/mount -t nullfs -o ro /usr/local/etc/xdg/quickshell /ram/.quantum-quickshell
+/sbin/mount -t nullfs /ram/usr/local/etc /usr/local/etc
+/sbin/mount -t nullfs -o ro /ram/.quantum-quickshell /usr/local/etc/xdg/quickshell
+
+/sbin/mount -t tmpfs -o mode=1777,size=512m tmpfs /tmp
+
+# Create the runtime directory after mounting writable /var.
+if live_uid=$(/usr/bin/id -u live 2>/dev/null); then
+    /usr/bin/install -d -m 0755 -o root -g wheel /var/run/user
+    /usr/bin/install -d -m 0700 -o live -g wheel "/var/run/user/$live_uid"
+fi
+
+exec /usr/local/libexec/quantum-bsd/quiet-rc "$@"
