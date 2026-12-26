@@ -42,7 +42,7 @@ FALLBACK_SETTINGS = {
         "mode": "dark",
         "dynamicColors": False,
         "accent": BRAND_ACCENT,
-        "wallpaper": "/usr/local/share/backgrounds/quantum/animados/IMG_7194.mp4",
+        "wallpaper": "/usr/local/share/backgrounds/quantum/winztum.jpg",
         "blur": True,
         "glass": {"bar": True, "dock": True, "panels": True, "windows": False},
         "windowOpacity": 0.9,

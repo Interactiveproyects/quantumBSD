@@ -12,7 +12,7 @@ Singleton {
     readonly property string shell: Settings.ui.shell
     readonly property bool metro: Settings.layout.launcher === "metro" || Settings.ui.style === "neon"
     // barra de arriba: caelestial | serpantium | nimbus | aurora | none
-    readonly property string top: metro ? "caelestial" : Settings.ui.mixTop || ({ caelestial: "caelestial", serpantium: "serpantium", nimbus: "nimbus", aurora: "aurora", materium: "materium" })[shell] || "caelestial"
+    readonly property string top: metro ? "caelestial" : Settings.ui.mixTop || ({ winztum: "none", caelestial: "caelestial", serpantium: "serpantium", nimbus: "nimbus", aurora: "aurora", materium: "materium" })[shell] || "caelestial"
     // abajo: quantum (el dock de Quantum) | aurora (el dock de cristal de Aurora) | none
     readonly property string dock: metro ? "quantum" : Settings.ui.mixDock
         || (shell === "aurora" ? "aurora" : shell === "serpantium" ? (Settings.ui.serpApps === "dock" ? "quantum" : "none") : "quantum")

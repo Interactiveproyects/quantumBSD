@@ -15,8 +15,8 @@ Rectangle {
 
     readonly property string type: data_.type
     readonly property bool clock: type === "clock"
-    width: clock ? 320 : type === "notes" ? 260 : type === "sysmon" ? 270 : 290
-    height: clock ? 150 : type === "notes" ? 220 : type === "sysmon" ? 150 : 128
+    width: type === "aero-clock" ? 154 : clock ? 320 : type === "notes" ? 260 : type === "sysmon" ? 270 : 290
+    height: type === "aero-clock" ? 154 : clock ? 150 : type === "notes" ? 220 : type === "sysmon" ? 150 : 128
     x: Math.round((data_.x ?? 0.7) * Math.max(1, area.width - width))
     y: Math.round((data_.y ?? 0.1) * Math.max(1, area.height - height))
     radius: Theme.radius + 6
@@ -105,8 +105,36 @@ Rectangle {
     Timer {
         id: clockTimer
         property date now: new Date()
-        interval: 1000; running: w.clock; repeat: true; triggeredOnStart: true
+        interval: 1000; running: w.clock || w.type === "aero-clock"; repeat: true; triggeredOnStart: true
         onTriggered: now = new Date()
+    }
+
+    Loader {
+        anchors.centerIn: parent
+        width: 130
+        height: 130
+        active: w.type === "aero-clock"
+        sourceComponent: Item {
+            // Clock artwork from AeroShell Gadgets (AGPL-3.0).
+            property url directory: Qt.resolvedUrl("../../assets/winztum/clock/")
+            Image { anchors.fill: parent; source: parent.directory + "clock.png" }
+            Repeater {
+                model: [
+                    {file: "hour.png", angle: (clockTimer.now.getHours() % 12) * 30 + clockTimer.now.getMinutes() / 2},
+                    {file: "minute.png", angle: clockTimer.now.getMinutes() * 6},
+                    {file: "second.png", angle: clockTimer.now.getSeconds() * 6}
+                ]
+                Image {
+                    required property var modelData
+                    anchors.centerIn: parent
+                    source: parent.directory + modelData.file
+                    mirrorVertically: true
+                    rotation: modelData.angle
+                }
+            }
+            Image { anchors.centerIn: parent; source: parent.directory + "pin.png" }
+            Image { anchors.centerIn: parent; source: parent.directory + "shine.png" }
+        }
     }
 
     // ------------------------------------------------------------ clima

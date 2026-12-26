@@ -15,7 +15,7 @@ SHARED_MEDIA = (
 )
 
 
-def update_archive(source, overlay, destination):
+def update_archive(source, overlay, destination, add_missing=True):
     pending = {
         path.relative_to(overlay).as_posix(): path
         for path in overlay.rglob("*") if path.is_file()
@@ -47,6 +47,9 @@ def update_archive(source, overlay, destination):
             else:
                 entry.size = len(data)
                 new.addfile(entry, io.BytesIO(data))
+
+        if not add_missing:
+            return count
 
         # Explicit directory modes are essential because the installer uses umask 077.
         for relative, path in sorted(
@@ -80,18 +83,18 @@ def update_archive(source, overlay, destination):
     return count
 
 
-def update_manifest(manifest, new_manifest, archive, count):
+def update_manifest(manifest, new_manifest, archive, count, distribution="quantum-platform.txz"):
     with archive.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     lines = manifest.read_text().splitlines()
     for index, line in enumerate(lines):
-        if line.startswith("quantum-platform.txz\t"):
+        if line.startswith(distribution + "\t"):
             fields = line.split("\t")
             fields[1:3] = [digest, str(count)]
             lines[index] = "\t".join(fields)
             break
     else:
-        raise ValueError("quantum-platform.txz is missing from MANIFEST")
+        raise ValueError(f"{distribution} is missing from MANIFEST")
     new_manifest.write_text("\n".join(lines) + "\n")
 
 
@@ -99,6 +102,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("source", "overlay", "destination", "manifest", "new_manifest"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--distribution", default="quantum-platform.txz")
+    parser.add_argument("--existing-only", action="store_true")
     args = parser.parse_args()
-    count = update_archive(args.source, args.overlay, args.destination)
-    update_manifest(args.manifest, args.new_manifest, args.destination, count)
+    count = update_archive(args.source, args.overlay, args.destination, not args.existing_only)
+    update_manifest(args.manifest, args.new_manifest, args.destination, count, args.distribution)

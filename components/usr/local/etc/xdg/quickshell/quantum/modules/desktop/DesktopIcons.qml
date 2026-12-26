@@ -283,7 +283,7 @@ PanelWindow {
 
     // ------------------------------------------------------------ widgets
     readonly property var widgetTypes: [
-        { type: "clock", i: "schedule", t: I18n.t("Reloj") }, { type: "weather", i: "partly_cloudy_day", t: I18n.t("Clima") },
+        { type: "clock", i: "schedule", t: I18n.t("Reloj") }, { type: "aero-clock", i: "watch", t: I18n.t("Reloj de esfera") }, { type: "weather", i: "partly_cloudy_day", t: I18n.t("Clima") },
         { type: "notes", i: "sticky_note_2", t: I18n.t("Notas") }, { type: "sysmon", i: "monitoring", t: I18n.t("Uso del PC") }]
     function addWidget(type: string, x: real, y: real): void {
         Shell.addQuantumWidget(type, x, y);

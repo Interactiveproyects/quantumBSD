@@ -7,6 +7,7 @@ import Quickshell.Services.UPower
 import qs.services
 import qs.components
 import "../materium" as Materium
+import "../materium/inir/vidrio" as Inir
 import "../notifications"
 
 // Centro de control: ajustes rápidos, volumen, brillo, música y notificaciones.
@@ -52,20 +53,24 @@ PanelWindow {
 
     Card {
         id: panel
-        color: Parts.shell === "materium" && Settings.materium.inirLayout ? "transparent" : Theme.alpha(Theme.panelBase, Theme.glassOpacity("panels"))
+        color: "transparent"
+        radius: 22
         Materium.PanelGlass {
             anchors.fill: parent
-            visible: Parts.shell === "materium" && Settings.materium.inirLayout
+            surfaceColor: Theme.panelBase
+            highlightColor: Theme.primary
             position: Qt.point(panel.x, panel.y)
             screenSize: Qt.size(win.width, win.height)
             radius: panel.radius
         }
-        anchors.top: parent.top
+        anchors.top: Parts.shell === "winztum" ? undefined : parent.top
+        anchors.bottom: Parts.shell === "winztum" ? parent.bottom : undefined
+        anchors.bottomMargin: Parts.shell === "winztum" ? 66 : 0
         anchors.right: parent.right
         anchors.topMargin: 6
         anchors.rightMargin: 10
-        width: Math.min(420, Math.max(0, parent.width - 20))
-        height: Math.min(win.contentHeight + 36, Math.max(0, parent.height - 16))
+        width: Math.min(460, Math.max(0, parent.width - 20))
+        height: Math.min(win.contentHeight + 36, Math.max(0, parent.height - (Parts.shell === "winztum" ? 76 : 16)))
         focus: true
 
         MouseArea { anchors.fill: parent }  // los clics dentro no cierran el panel
@@ -91,7 +96,7 @@ PanelWindow {
             contentHeight: win.contentHeight
             clip: true
             flickableDirection: Flickable.VerticalFlick
-            boundsBehavior: Flickable.DragOverBounds
+            boundsBehavior: Flickable.StopAtBounds
             rebound: Transition {
                 NumberAnimation { duration: Math.round(160 * Theme.animMult); easing.type: Easing.OutCubic }
             }
@@ -109,6 +114,8 @@ PanelWindow {
                 width: flick.width
                 visible: !win.wifiPage && !win.optimizerPage
                 spacing: 14
+
+                Txt { text: I18n.t("Centro de Control"); font.pixelSize: 23; font.weight: Font.DemiBold; Layout.fillWidth: true }
 
                 // El nombre puede ser más ancho que el espacio disponible al lado de los accesos.
                 GridLayout {
@@ -175,15 +182,31 @@ PanelWindow {
                     }
                 }
 
+                Inir.WallpaperTexture {
+                    id: sliderTexture
+                    width: Math.max(1, win.width / 2)
+                    height: Math.max(1, win.height / 2)
+                    wallpaper: Settings.stillUrl(Settings.appearance.wallpaper)
+                    active: win.open && Quickshell.env("QUANTUM_GRAPHICS_MODE") !== "pixman" && Quickshell.env("QT_QUICK_BACKEND") !== "software"
+                    Layout.preferredWidth: 0
+                    Layout.preferredHeight: 0
+                }
+
                 // Volumen y brillo
-                QSlider {
+                GlassSlider {
+                    panelWindow: win
+                    textureSource: sliderTexture.texture
+                    textureReady: sliderTexture.ready
                     Layout.fillWidth: true
                     icon: Audio.icon
                     value: Audio.muted ? 0 : Audio.volume
                     onMoved: v => Audio.setVolume(v)
                     onIconClicked: Audio.toggleMute()
                 }
-                QSlider {
+                GlassSlider {
+                    panelWindow: win
+                    textureSource: sliderTexture.texture
+                    textureReady: sliderTexture.ready
                     Layout.fillWidth: true
                     visible: Brightness.available
                     icon: "brightness_6"

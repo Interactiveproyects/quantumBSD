@@ -32,6 +32,7 @@ Singleton {
     property alias touchpad: adapter.touchpad
 
     // el fondo de fábrica (1.8): «Onda» animado, una línea de luz celeste a azul
+    readonly property string winztumWallpaper: "/usr/local/share/backgrounds/quantum/winztum.jpg"
     readonly property string defaultWallpaper: (Quickshell.env("QUANTUM_WALLPAPERS") || "/usr/local/share/backgrounds/quantum") + "/animados/IMG_7194.mp4"
 
     // ---------------------------------------------------- fondos animados (video o GIF)
@@ -154,7 +155,7 @@ Singleton {
             out[sec] = _read(adapter[sec], defaults[sec]);
         out.appearance.wallpaper = adapter.appearance.wallpaper;
         out.materium = _read(adapter.materium, materiumDefaults);
-        out.ui = { style: adapter.ui.style };
+        out.ui = { style: adapter.ui.style, shell: adapter.ui.shell };
         return out;
     }
 
@@ -318,13 +319,13 @@ Singleton {
             property JsonObject appearance: JsonObject {
                 property string mode: "dark"
                 property bool dynamicColors: false
-                property string accent: "#6A5CFF"
-                property string wallpaper: root.defaultWallpaper
+                property string accent: "#69C8EB"
+                property string wallpaper: root.winztumWallpaper
                 property var customWallpapers: []        // fondos propios guardados en el selector
                 property bool desktopIcons: true         // íconos en el escritorio (carpeta Escritorio + Papelera)
                 property string desktopIconSize: "medium"  // tamaño de los íconos del escritorio: small | medium | large
                 property var desktopWidgets: []          // widgets del escritorio: [{id, type: clock|weather|notes|sysmon, x, y, text}]
-                property string glassTint: ""            // color del vidrio de barras y paneles ("" = neutro, "accent" o #RRGGBB)
+                property string glassTint: "#143D53"            // color del vidrio de barras y paneles ("" = neutro, "accent" o #RRGGBB)
                 property string iconTheme: "papirus"     // papirus | tela | fluent | whitesur | colloid | candy
                 property real panelOpacity: 0.86
                 property bool blur: true
@@ -482,7 +483,7 @@ Singleton {
                 property bool welcomed: false            // ya pasó por la bienvenida del primer inicio
                 property string profile: ""            // perfil: work | gaming | full ("" = full)
                 property string language: ""             // "" = el del sistema | es | en | …  (lo usan el shell y las apps)
-                property string shell: "caelestial"      // caelestial | serpantium | nimbus
+                property string shell: "winztum"      // caelestial | serpantium | nimbus
                 property bool filesPinned: false         // ya se cambió Nautilus por Archivos en la barra
                 property string serpApps: "bar"          // Serpantium: apps en la barra de arriba (bar) o en un dock abajo (dock)
                 // Mezclar partes de estilos (Personalizar → Estilos): vacío = según el estilo. Ver services/Parts.qml
@@ -499,7 +500,7 @@ Singleton {
                 property var customModes: []             // los modos que creó la persona
                 property var hiddenApps: []              // apps quitadas del menú Inicio (ids de .desktop)
                 property bool advanced: false
-                property string style: "quantum"
+                property string style: "winztum"
                 property string page: "styles"
             }
         }

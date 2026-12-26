@@ -6,6 +6,7 @@ import Quickshell.Widgets
 import qs.services
 import qs.components
 import "../materium" as Materium
+import "../winztum" as Aero
 
 // Menú de apps (Super) y historial del portapapeles (Super + V).
 // Seis estilos (Personalizar → Barra de tareas → Menú de apps):
@@ -20,9 +21,11 @@ PanelWindow {
     id: win
 
     readonly property bool clipMode: Shell.clipboardMode
-    readonly property string style: clipMode ? "quantum" : Parts.metro ? "metro" : (Settings.layout.launcher || "quantum")
+    readonly property string style: clipMode ? "quantum" : Parts.metro ? "metro" : (Parts.shell === "winztum" && Settings.layout.launcher === "quantum" ? "winztum" : (Settings.layout.launcher || "quantum"))
     readonly property bool metro: style === "metro"
-    readonly property bool listMode: clipMode || style === "windows" || style === "spotlight" || style === "side"
+    readonly property bool aero: style === "winztum"
+    readonly property bool sideList: style === "windows" || aero
+    readonly property bool listMode: clipMode || sideList || style === "spotlight" || style === "side"
     readonly property bool dockTop: !Serp.on && Settings.dock.position === "top"
     readonly property int barSpace: Math.round(56 * Theme.dockScale) + 22     // alto de la barra + aire
 
@@ -100,6 +103,10 @@ PanelWindow {
         // dónde y de qué tamaño, según el estilo
         readonly property rect box: {
             switch (win.style) {
+            case "winztum": {
+                const w = Math.min(620, sw - 24), h = Math.min(560, sh - win.barSpace - 24);
+                return Qt.rect(8, win.dockTop ? win.barSpace : sh - h - win.barSpace, w, h);
+            }
             case "windows": {
                 const w = Math.min(680, sw - 24), h = Math.min(620, sh - win.barSpace - 40);
                 return Qt.rect(10, win.dockTop ? win.barSpace : sh - h - win.barSpace, w, h);
@@ -130,7 +137,16 @@ PanelWindow {
         x: box.x; y: box.y; width: box.width; height: box.height
         Behavior on height { enabled: win.style === "spotlight"; NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
         radius: win.metro || win.style === "full" ? 0 : Theme.radiusLarge
-        color: win.metro ? "#141618" : win.style === "full" || (Parts.shell === "materium" && Settings.materium.inirLayout) ? "transparent" : Theme.alpha(Theme.panelBase, 0.94)
+        color: win.aero ? "transparent" : win.metro ? "#141618" : win.style === "full" || (Parts.shell === "materium" && Settings.materium.inirLayout) ? "transparent" : Theme.alpha(Theme.panelBase, 0.94)
+        Loader {
+            anchors.fill: parent
+            active: win.aero
+            sourceComponent: Aero.AeroGlass {
+                frame: "dialog"
+                position: Qt.point(card.x, card.y)
+                screenSize: Qt.size(win.width, win.height)
+            }
+        }
         Materium.PanelGlass {
             anchors.fill: parent
             visible: !win.metro && win.style !== "full" && Parts.shell === "materium" && Settings.materium.inirLayout
@@ -143,7 +159,7 @@ PanelWindow {
         // entrada: cada estilo llega desde su lado
         scale: win.style === "full" ? 1.06 - 0.06 * enter : win.style === "spotlight" ? 0.94 + 0.06 * enter
              : win.style === "side" || win.style === "top" ? 1 : 0.96 + 0.04 * enter
-        transformOrigin: win.style === "windows" ? (win.dockTop ? Item.TopLeft : Item.BottomLeft) : win.dockTop ? Item.Top : Item.Bottom
+        transformOrigin: win.sideList ? (win.dockTop ? Item.TopLeft : Item.BottomLeft) : win.dockTop ? Item.Top : Item.Bottom
         transform: Translate {
             x: win.style === "side" ? -(1 - card.enter) * (card.width + 20) : 0
             y: win.style === "side" || win.style === "full" || win.style === "spotlight" ? 0
@@ -154,7 +170,7 @@ PanelWindow {
 
         // línea de color de Quantum arriba
         Rectangle {
-            visible: !win.metro && win.style !== "full"
+            visible: !win.aero && !win.metro && win.style !== "full"
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width - 2 * parent.radius
@@ -179,8 +195,9 @@ PanelWindow {
             Rectangle {
                 readonly property bool big: win.style === "full" || win.style === "spotlight" || win.style === "top"
                 implicitHeight: big ? 60 : 50
-                radius: win.metro ? 0 : win.style === "windows" ? Theme.radiusSmall : height / 2
-                color: win.metro ? "#272b2f" : Theme.surfaceHigh
+                radius: win.metro ? 0 : win.sideList ? Theme.radiusSmall : height / 2
+                color: win.aero ? "transparent" : win.metro ? "#272b2f" : Theme.surfaceHigh
+                Aero.AeroFrame { anchors.fill: parent; visible: win.aero; frame: "menu-normal" }
                 border.width: search.activeFocus ? 2 : 0
                 border.color: Theme.primary
             }
@@ -188,7 +205,7 @@ PanelWindow {
         // el TextInput es uno solo: se mueve al lugar del buscador del estilo
         Item {
             id: searchSlot
-            parent: (win.style === "windows" ? winSearch.item : topSearch.item) ?? card
+            parent: (win.sideList ? winSearch.item : topSearch.item) ?? card
             anchors.fill: parent
             RowLayout {
                 anchors.fill: parent
@@ -209,7 +226,7 @@ PanelWindow {
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !search.text
-                        text: win.clipMode ? I18n.t("Busca en lo que copiaste…") : win.style === "windows" ? I18n.t("Escribe aquí para buscar")
+                        text: win.clipMode ? I18n.t("Busca en lo que copiaste…") : win.sideList ? I18n.t("Escribe aquí para buscar")
                                                                          : I18n.t("Busca apps, juegos o ajustes…")
                         font.pixelSize: search.font.pixelSize
                         color: Theme.fgMuted
@@ -240,12 +257,12 @@ PanelWindow {
         // ------------------------------------------------------------ disposición
         RowLayout {
             anchors.fill: parent
-            anchors.margins: win.style === "full" ? 0 : win.style === "windows" ? 0 : 18
+            anchors.margins: win.style === "full" ? 0 : win.sideList ? 0 : 18
             spacing: 0
 
             // Windows 10: franja con usuario, ajustes y apagado
             Rectangle {
-                visible: win.style === "windows"
+                visible: win.sideList
                 Layout.fillHeight: true
                 Layout.preferredWidth: 52
                 color: win.metro ? "#202327" : Theme.alpha(Theme.surfaceLow, 0.9)
@@ -265,11 +282,11 @@ PanelWindow {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.margins: win.style === "windows" ? 14 : 0
+                Layout.margins: win.sideList ? 14 : 0
                 // pantalla completa: todo al centro
                 Layout.leftMargin: win.style === "full" ? Math.max(60, (card.width - 1200) / 2) : Layout.margins
                 Layout.rightMargin: win.style === "full" ? Math.max(60, (card.width - 1200) / 2) : Layout.margins
-                Layout.topMargin: win.metro ? Math.min(40, card.height * 0.06) : win.style === "full" ? Math.max(60, card.height * 0.1) : win.style === "windows" ? 14 : 0
+                Layout.topMargin: win.metro ? Math.min(40, card.height * 0.06) : win.style === "full" ? Math.max(60, card.height * 0.1) : win.sideList ? 14 : 0
                 spacing: 14
 
                 Txt {
@@ -284,7 +301,7 @@ PanelWindow {
                 // buscador arriba (todos menos Windows)
                 Loader {
                     id: topSearch
-                    visible: win.style !== "windows"
+                    visible: !win.sideList
                     Layout.fillWidth: true
                     Layout.leftMargin: win.style === "full" ? Math.max(0, (parent.width - 640) / 2) : 0
                     Layout.rightMargin: win.style === "full" ? Math.max(0, (parent.width - 640) / 2) : 0
@@ -301,9 +318,9 @@ PanelWindow {
                     ColumnLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.preferredWidth: win.style === "windows" ? 260 : -1
+                        Layout.preferredWidth: win.sideList ? 260 : -1
                         spacing: 6
-                        Txt { visible: win.style === "windows" && !search.text; text: I18n.t("Todas las apps"); font.weight: Font.Bold; font.pixelSize: Theme.textNormal }
+                        Txt { visible: win.sideList && !search.text; text: I18n.t("Todas las apps"); font.weight: Font.Bold; font.pixelSize: Theme.textNormal }
                         GridView {
                             id: grid
 
@@ -337,7 +354,7 @@ PanelWindow {
                                 height: grid.cellHeight
                                 // Windows 10: la letra al empezar cada grupo (solo sin buscar)
                                 readonly property string letter: win.clipMode ? "" : (cell.modelData.name ?? "").charAt(0).toUpperCase()
-                                readonly property bool firstOfLetter: win.style === "windows" && !search.text && cell.index >= 0
+                                readonly property bool firstOfLetter: win.sideList && !search.text && cell.index >= 0
                                     && (cell.index === 0 || (win.results[cell.index - 1]?.name ?? "").charAt(0).toUpperCase() !== cell.letter)
 
                                 Rectangle {
@@ -392,7 +409,7 @@ PanelWindow {
                                     anchors.rightMargin: 12
                                     spacing: 12
                                     Txt {
-                                        visible: win.style === "windows" && !search.text
+                                        visible: win.sideList && !search.text
                                         Layout.preferredWidth: 14
                                         text: cell.firstOfLetter ? cell.letter : ""
                                         font.weight: Font.Bold; color: Theme.primary
@@ -404,7 +421,7 @@ PanelWindow {
                                         Txt { Layout.fillWidth: true; text: win.clipMode ? "" : cell.modelData.name; font.weight: Font.DemiBold; elide: Text.ElideRight }
                                         Txt {
                                             Layout.fillWidth: true
-                                            visible: win.style !== "windows" && text !== ""
+                                            visible: !win.sideList && text !== ""
                                             text: win.clipMode ? "" : (cell.modelData.genericName || cell.modelData.comment || "")
                                             font.pixelSize: Theme.textSmall; color: Theme.fgMuted; elide: Text.ElideRight
                                         }
@@ -439,20 +456,21 @@ PanelWindow {
 
                     // Windows 10: las apps fijadas en cuadros
                     ColumnLayout {
-                        visible: win.style === "windows" && !search.text
+                        visible: win.sideList && !search.text
                         Layout.fillHeight: true
-                        Layout.preferredWidth: 3 * 104 + 2 * 6
+                        Layout.preferredWidth: win.aero ? 2 * 104 + 6 : 3 * 104 + 2 * 6
                         spacing: 6
                         Txt { text: I18n.t("Fijadas"); font.weight: Font.Bold; font.pixelSize: Theme.textNormal }
                         Grid {
-                            columns: 3; spacing: 6
+                            columns: win.aero ? 2 : 3; spacing: 6
                             Repeater {
                                 model: win.pinnedApps
                                 Rectangle {
                                     id: tile
                                     required property var modelData
                                     width: 104; height: 96; radius: Theme.radiusSmall
-                                    color: tileArea.containsMouse ? Theme.alpha(Theme.primary, 0.28) : Theme.alpha(Theme.primary, 0.14)
+                                    color: win.aero ? "transparent" : tileArea.containsMouse ? Theme.alpha(Theme.primary, 0.28) : Theme.alpha(Theme.primary, 0.14)
+                                    Aero.AeroFrame { anchors.fill: parent; visible: win.aero; frame: tileArea.containsMouse ? "menu-hover" : "menu-normal" }
                                     border.width: 1; border.color: Theme.alpha(Theme.primary, 0.3)
                                     AppIcon { anchors.centerIn: parent; anchors.verticalCenterOffset: -10; size: 38; name: tile.modelData.icon }
                                     Txt {
@@ -484,7 +502,7 @@ PanelWindow {
                 // Windows 10: buscador abajo
                 Loader {
                     id: winSearch
-                    visible: win.style === "windows"
+                    visible: win.sideList
                     Layout.fillWidth: true
                     sourceComponent: searchBoxC
                 }

@@ -134,7 +134,9 @@ ColumnLayout {
     // ------------------------------------------------------------ forma del shell
     Group {
         title: I18n.t("Forma del shell")
-        help: Settings.ui.shell === "serpantium"
+        help: Settings.ui.shell === "winztum"
+            ? I18n.t("Winztum: barra de tareas, Inicio y bandeja en un solo panel de vidrio.")
+            : Settings.ui.shell === "serpantium"
             ? I18n.t("Serpantium: interfaz original de Serpantinum 2.7.4 de ilyamiro, adaptada a QuantumBSD.")
             : Settings.ui.shell === "nimbus"
             ? I18n.t("Nimbus: píldoras flotantes y un panel que se estira como una gota, con tu día, tu PC y tu música.")
@@ -144,10 +146,28 @@ ColumnLayout {
             ? I18n.t("Materium: interfaz iNiR, paneles de vidrio, reproductor, reloj y monitor de recursos.")
             : I18n.t("Caelestial: interfaz original de Caelestia Shell adaptada a QuantumBSD.")
         icon: "dashboard"
-        Segmented {
-            options: [{ v: "caelestial", t: I18n.t("Caelestial"), i: "blur_on" }, { v: "serpantium", t: I18n.t("Serpantium"), i: "terminal" }, { v: "nimbus", t: I18n.t("Nimbus"), i: "cloud" }, { v: "aurora", t: I18n.t("Aurora"), i: "wb_twilight" }, { v: "materium", t: "Materium", i: "landscape" }]
-            value: Settings.ui.shell
-            onPicked: v => Serp.choose(v, false, false)
+        GridLayout {
+            Layout.fillWidth: true
+            columns: width < 430 ? 2 : 3
+            uniformCellWidths: true
+            rowSpacing: 8
+            columnSpacing: 8
+            Repeater {
+                model: [{ v: "winztum", t: "Winztum", i: "desktop_windows" },
+                        { v: "materium", t: "Materium", i: "landscape" },
+                        { v: "serpantium", t: "Serptinum", i: "terminal" },
+                        { v: "caelestial", t: "Caelestial", i: "blur_on" },
+                        { v: "nimbus", t: "Nimbus", i: "cloud" },
+                        { v: "aurora", t: "Aurora", i: "wb_twilight" }]
+                PillButton {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    text: modelData.t
+                    icon: modelData.i
+                    primary: Settings.ui.shell === modelData.v
+                    onClicked: Serp.choose(modelData.v, false, false)
+                }
+            }
         }
     }
 

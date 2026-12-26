@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.services
 import qs.components
+import "../winztum" as Aero
 
 // Barra de tareas abajo, al estilo de Windows 11 con el toque de Quantum:
 // Inicio y Buscar, apps fijadas y abiertas. Encima se dibujan el nombre de la app
@@ -24,10 +25,10 @@ Variants {
         // Aspecto (Personalizar)
         // Arriba: siempre como «una sola barra» (la barra superior de información se quita)
         readonly property bool top: !Serp.on && !Nimbus.on && Settings.dock.position === "top"
-        readonly property bool single: !Serp.on && !Nimbus.on && (Settings.layout.style === "single" || top)
+        readonly property bool single: !Serp.on && !Nimbus.on && (Parts.shell === "winztum" || Settings.layout.style === "single" || top)
         // Forma (Personalizar → Barra de tareas): flotante, pegada o dock; «auto» = la del estilo
         // en Nimbus «auto» es el dock flotante centrado; en todos se respeta la forma elegida
-        readonly property string shape: Theme.metro ? "attached" : (Settings.dock.shape && Settings.dock.shape !== "auto") ? Settings.dock.shape : (Nimbus.on ? "dock" : "auto")
+        readonly property string shape: Theme.metro || (Parts.shell === "winztum" && Settings.dock.shape === "auto") ? "attached" : (Settings.dock.shape && Settings.dock.shape !== "auto") ? Settings.dock.shape : (Nimbus.on ? "dock" : "auto")
         readonly property bool floating: shape === "auto" ? (Serp.on || Settings.dock.floating)
                                                           : shape !== "attached"
         readonly property bool full: shape === "auto" ? (single || !floating) : shape !== "dock"   // ocupa todo el ancho
@@ -68,7 +69,7 @@ Variants {
         property var taskbar: null
         readonly property int barH: Math.round(56 * Theme.dockScale)
         readonly property int gap: floating ? 10 : 0
-        readonly property bool alignLeft: Theme.metro || Settings.dock.align === "left"
+        readonly property bool alignLeft: Theme.metro || Parts.shell === "winztum" || Settings.dock.align === "left"
         // Ocultar automáticamente: se asoma al llevar el mouse al borde de abajo
         // Nimbus: se esconde mientras trabajas en una ventana y vuelve en el escritorio vacío o al acercar el mouse
         readonly property bool autohide: Settings.dock.autohide || (Nimbus.on && (Settings.dock.smartHide ?? true) && !!Wm.active && !Wm.active.minimized)
@@ -161,7 +162,7 @@ Variants {
             width: dock.full ? parent.width - 2 * dock.gap : row.implicitWidth + (rightRow.visible ? rightRow.implicitWidth + 10 : 0) + 16
             height: dock.barH
             radius: !dock.floating ? 0 : Nimbus.on ? 22 : Math.round(20 * Theme.dockScale) * Theme.radius / 16
-            color: Nimbus.on ? Theme.alpha(Nimbus.bg, (Settings.dock.opacity ?? -1) >= 0 ? Settings.dock.opacity : 0.88) : Theme.alpha(Theme.panelBase, dock.bgOpacity)
+            color: Parts.shell === "winztum" && !dock.clear ? "transparent" : Nimbus.on ? Theme.alpha(Nimbus.bg, (Settings.dock.opacity ?? -1) >= 0 ? Settings.dock.opacity : 0.88) : Theme.alpha(Theme.panelBase, dock.bgOpacity)
             border.width: dock.floating && !dock.clear ? 1 : 0
             opacity: dock.shown ? 1 : 0
             transform: Translate {
@@ -170,6 +171,16 @@ Variants {
             }
             Behavior on opacity { NumberAnimation { duration: Theme.anim } }
             Behavior on width { enabled: !dock.full; NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+
+            Loader {
+                anchors.fill: parent
+                active: Parts.shell === "winztum" && !dock.clear
+                sourceComponent: Aero.AeroGlass {
+                    position: Qt.point(card.x, dock.top ? card.y : dock.modelData.height - dock.height + card.y)
+                    screenSize: Qt.size(dock.modelData.width, dock.modelData.height)
+                    opacity: dock.bgOpacity
+                }
+            }
 
             HoverHandler {
                 onHoveredChanged: {

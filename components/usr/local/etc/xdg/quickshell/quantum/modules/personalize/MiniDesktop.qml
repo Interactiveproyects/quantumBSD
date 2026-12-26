@@ -22,8 +22,8 @@ Rectangle {
     readonly property string wallpaper: v.appearance?.wallpaper ?? ""
     readonly property bool dockTop: get("dock", "position") === "top"
     readonly property string shape: get("dock", "shape") ?? "auto"
-    readonly property bool single: get("layout", "style") === "single" || dockTop
-    readonly property bool dockFloat: shape === "auto" ? get("dock", "floating") : shape !== "attached"
+    readonly property bool single: v.ui?.shell === "winztum" || get("layout", "style") === "single" || dockTop
+    readonly property bool dockFloat: shape === "auto" ? (v.ui?.shell !== "winztum" && get("dock", "floating")) : shape !== "attached"
     readonly property bool dockFull: shape === "auto" ? (single || !dockFloat) : shape !== "dock"
     readonly property real dockAlpha: get("dock", "opacity") ?? -1
     readonly property bool dockLeft: get("dock", "align") === "left"

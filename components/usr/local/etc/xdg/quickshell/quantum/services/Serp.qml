@@ -49,7 +49,12 @@ Singleton {
         if (id === Settings.ui.shell) return;
         const a = Settings.appearance;
         // todo en una sola escritura: dos seguidas se pisaban al recargar el archivo
-        if (id === "materium") {
+        if (id === "winztum") {
+            const look = keepLook ? {} : { mode: "dark", accent: "#69C8EB", dynamicColors: false, blur: true, glassTint: "#143D53" };
+            if (!keepWallpaper) look.wallpaper = Settings.winztumWallpaper;
+            Settings.setMany({ appearance: look, layout: { launcher: "quantum", style: "split" },
+                               ui: { shell: id, style: "winztum", mixTop: "", mixDock: "", mixDesk: "", mixCc: "", mixLauncher: "" } });
+        } else if (id === "materium") {
             Settings.ui.before = { wallpaper: a.wallpaper, accent: a.accent, dynamicColors: a.dynamicColors, mode: a.mode };
             const look = keepLook ? {} : { mode: "dark", dynamicColors: false, accent: "#B6A0FF", blur: true, panelOpacity: 0.64, glassTint: "#43266a" };
             if (!keepWallpaper) look.wallpaper = Settings.materiumYami;

@@ -1,0 +1,28 @@
+{
+  "name": "Winztum",
+  "description": "Barra de tareas y superficies de vidrio Quantum.",
+  "settings": {
+    "ui": {
+      "shell": "winztum",
+      "mixTop": "",
+      "mixDock": "",
+      "mixDesk": "",
+      "mixCc": "",
+      "mixLauncher": ""
+    },
+    "appearance": {
+      "wallpaper": "/usr/local/share/backgrounds/quantum/winztum.jpg",
+      "accent": "#69C8EB",
+      "glassTint": "#143D53",
+      "blur": true
+    },
+    "layout": {
+      "launcher": "quantum",
+      "style": "split"
+    },
+    "dock": {
+      "align": "left",
+      "shape": "auto"
+    }
+  }
+}

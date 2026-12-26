@@ -211,7 +211,7 @@ Singleton {
     }
 
     function addQuantumWidget(type: string, x: real, y: real): void {
-        if (!["clock", "weather", "notes", "sysmon"].includes(type)) return;
+        if (!["clock", "aero-clock", "weather", "notes", "sysmon"].includes(type)) return;
         const widgets = (Settings.appearance.desktopWidgets ?? []).slice();
         widgets.push({id: type + Date.now(), type: type,
             x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)), text: ""});

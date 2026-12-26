@@ -17,8 +17,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, QDateTime, QFileSystemWatcher, QLocale, QProcess, QSize, QTimer, QUrl
-from PyQt6.QtGui import QDesktopServices, QFont, QFontDatabase, QIcon, QPixmap
+from PyQt6.QtCore import Qt, QDateTime, QFileSystemWatcher, QLocale, QProcess, QSize, QTimer, QUrl, QRect, QRectF, QPropertyAnimation, QEasingCurve
+from PyQt6.QtGui import QDesktopServices, QFont, QFontDatabase, QIcon, QPixmap, QPainter, QPainterPath, QColor, QLinearGradient, QPen
 from PyQt6.QtWidgets import (
     QApplication, QButtonGroup, QCheckBox, QComboBox, QCompleter, QDateTimeEdit, QDialog, QFileDialog, QFrame,
     QGridLayout, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QProgressBar, QPushButton,
@@ -179,13 +179,13 @@ def stylesheet(c):
     return f"""
 * {{ font-family: "Inter"; color: {c['on_surface']}; }}
 QMainWindow, #content {{ background: {c['surface']}; }}
-#sidebar {{ background: {c['surface_container_low']}; border-right: 1px solid {c['outline_variant']}; }}
+#sidebar {{ background: {c['surface_container_low']}; border-bottom: 1px solid {c['outline_variant']}; }}
 #navButton {{
-    text-align: left; padding: 10px 14px; border: none; border-radius: 12px;
+    text-align: center; padding: 8px 5px; border: none; border-radius: 16px;
     font-size: 14px; color: {c['on_surface_variant']}; background: transparent;
 }}
 #navButton:hover {{ background: {c['surface_container_high']}; color: {c['on_surface']}; }}
-#navButton:checked {{ background: {c['primary_container']}; color: {c['on_primary_container']}; font-weight: 600; }}
+#navButton:checked {{ background: transparent; color: {c['on_surface']}; font-weight: 700; }}
 #version {{ color: {c['on_surface_variant']}; font-size: 12px; }}
 #h1 {{ font-size: 30px; font-weight: 800; }}
 #h2 {{ font-size: 19px; font-weight: 700; }}
@@ -283,7 +283,7 @@ def page(title, lead):
     inner = QWidget()
     inner.setObjectName("content")
     lay = QVBoxLayout(inner)
-    lay.setContentsMargins(40, 36, 40, 36)
+    lay.setContentsMargins(30, 24, 30, 30)
     lay.setSpacing(16)
     if title:
         lay.addWidget(label(title, "h1"))
@@ -1199,6 +1199,78 @@ class PendingAppsDialog(QDialog):
 
 # ------------------------------------------------------------------- ventana
 
+class GlassNavigation(QWidget):
+    """A single animated glass selection surface shared by all navigation buttons."""
+
+    def __init__(self):
+        super().__init__()
+        self.indicator = QWidget(self)
+        self.indicator.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.indicator.setStyleSheet("background: transparent;")
+        self.animation = QPropertyAnimation(self.indicator, b"geometry", self)
+        self.animation.setDuration(280)
+        self.animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.animation.valueChanged.connect(lambda _: self.update())
+        self.selected = None
+        self.palette_colors = colors()
+        self.layout_ = QHBoxLayout(self)
+        self.layout_.setContentsMargins(6, 5, 6, 5)
+        self.layout_.setSpacing(4)
+        self.setMinimumHeight(54)
+        self.wallpaper = QPixmap(str(WALLPAPERS / "winztum.jpg")).scaled(
+            480, 270, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+            Qt.TransformationMode.SmoothTransformation)
+
+    def select(self, button, animate=True):
+        self.selected = button
+        self.layout_.activate()
+        target = button.geometry()
+        self.animation.stop()
+        if animate and self.indicator.width() > 0 and self.indicator.isVisible():
+            self.animation.setStartValue(self.indicator.geometry())
+            self.animation.setEndValue(target)
+            self.animation.start()
+        else:
+            self.indicator.setGeometry(target)
+            self.indicator.show()
+            self.update()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.selected:
+            QTimer.singleShot(0, lambda: self.select(self.selected, False))
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if not self.selected:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        rect = QRectF(self.indicator.geometry()).adjusted(1, 1, -1, -1)
+        path = QPainterPath()
+        path.addRoundedRect(rect, 15, 15)
+        painter.save()
+        painter.setClipPath(path)
+        # Refract a cached wallpaper sample inside the moving lens. It works
+        # on old GPUs using Qt's raster backend and requires no compositor plugin.
+        base = QColor(self.palette_colors["primary_container"])
+        painter.fillPath(path, base)
+        if not self.wallpaper.isNull():
+            painter.setOpacity(0.23)
+            source = QRectF(rect.x() / max(1, self.width()) * 320, 88, 135, 64)
+            painter.drawPixmap(rect, self.wallpaper, source)
+            painter.setOpacity(1.0)
+        sheen = QLinearGradient(rect.topLeft(), rect.bottomLeft())
+        sheen.setColorAt(0, QColor(255, 255, 255, 105))
+        sheen.setColorAt(0.22, QColor(255, 255, 255, 30))
+        sheen.setColorAt(0.55, QColor(255, 255, 255, 3))
+        sheen.setColorAt(1, QColor(10, 30, 58, 65))
+        painter.fillPath(path, sheen)
+        painter.restore()
+        painter.setPen(QPen(QColor(255, 255, 255, 100), 1))
+        painter.drawPath(path)
+
+
 class CenterWindow(QMainWindow):
     instance = None
     PAGES = [
@@ -1221,27 +1293,30 @@ class CenterWindow(QMainWindow):
         self.setMinimumSize(900, 600)
 
         root = QWidget()
-        rl = QHBoxLayout(root)
+        rl = QVBoxLayout(root)
         rl.setContentsMargins(0, 0, 0, 0)
         rl.setSpacing(0)
 
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(250)
         sl = QVBoxLayout(sidebar)
-        sl.setContentsMargins(16, 24, 16, 20)
-        sl.setSpacing(4)
+        sl.setContentsMargins(20, 12, 20, 8)
+        sl.setSpacing(8)
+        header = QHBoxLayout()
 
         wordmark = QLabel()
         dark = colors().get("mode", "dark") != "light"
         pm = QPixmap(str(LOGOS / ("quantum-wordmark-light.svg" if dark else "quantum-wordmark-dark.svg")))
         if not pm.isNull():
-            wordmark.setPixmap(pm.scaledToWidth(190, Qt.TransformationMode.SmoothTransformation))
+            wordmark.setPixmap(pm.scaledToWidth(156, Qt.TransformationMode.SmoothTransformation))
         else:
             wordmark.setText(_("Quantum"))
             wordmark.setObjectName("h1")
-        sl.addWidget(wordmark)
-        sl.addSpacing(24)
+        header.addWidget(wordmark)
+        header.addStretch()
+        self.navigation = GlassNavigation()
+        self.navigation.indicator.resize(0, 0)
+        self.navigation.indicator.lower()
 
         self.stack = QStackedWidget()
         self.buttons = {}
@@ -1249,7 +1324,7 @@ class CenterWindow(QMainWindow):
         self.pages = {}
         group = QButtonGroup(self)
         for i, (key, ic, title, factory) in enumerate(self.PAGES):
-            b = QPushButton("  " + title)
+            b = QPushButton(title)
             b.setObjectName("navButton")
             b.setIcon(QIcon.fromTheme(ic))
             b.setIconSize(QSize(20, 20))
@@ -1257,19 +1332,18 @@ class CenterWindow(QMainWindow):
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(lambda _=False, k=key: self.go(k))
             group.addButton(b)
-            sl.addWidget(b)
+            self.navigation.layout_.addWidget(b, 1)
             self.buttons[key] = (i, b)
             self.factories[key] = factory
-        sl.addStretch()
-
         if not LIVE:
             auto = QCheckBox(_("Mostrar al iniciar sesión"))
             auto.setChecked(conf.get("autostart", True))
             auto.toggled.connect(self.set_autostart)
-            sl.addWidget(auto)
-            sl.addSpacing(8)
-        sl.addWidget(label(_("QuantumBSD {0} «{1}»").format(VERSION, CODENAME) + (_(" · en vivo") if LIVE else ""), "version"))
+            header.addWidget(auto)
+        header.addWidget(label(_("QuantumBSD {0} «{1}»").format(VERSION, CODENAME) + (_(" · en vivo") if LIVE else ""), "version"))
 
+        sl.addLayout(header)
+        sl.addWidget(self.navigation)
         rl.addWidget(sidebar)
         rl.addWidget(self.stack, 1)
         self.setCentralWidget(root)
@@ -1282,6 +1356,7 @@ class CenterWindow(QMainWindow):
             key = "inicio"
         idx, b = self.buttons[key]
         b.setChecked(True)
+        self.navigation.select(b)
         widget = self.pages.get(key)
         if widget is None:
             widget = self.factories[key]()
@@ -1327,7 +1402,11 @@ def main():
                 watcher.addPath(path)
 
     def restyle(*_):
-        app.setStyleSheet(stylesheet(colors()))
+        palette = colors()
+        app.setStyleSheet(stylesheet(palette))
+        if CenterWindow.instance is not None:
+            CenterWindow.instance.navigation.palette_colors = palette
+            CenterWindow.instance.navigation.update()
         watch()  # quantum-theme reemplaza el archivo: hay que volver a vigilarlo
 
     debounce = QTimer(app, singleShot=True, interval=120, timeout=restyle)
@@ -1341,6 +1420,8 @@ def main():
         base = Path(args.screenshot)
         for key, *_rest in CenterWindow.PAGES:
             win.go(key)
+            app.processEvents()
+            win.navigation.select(win.buttons[key][1], False)
             app.processEvents()
             win.grab().save(str(base.with_name(f"{base.stem}-{key}{base.suffix}")))
         return 0

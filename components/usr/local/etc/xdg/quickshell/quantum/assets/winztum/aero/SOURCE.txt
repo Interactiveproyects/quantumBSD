@@ -1,0 +1,1 @@
+Vista-Black frames rendered from supplied Plasma 6.8 SVG assets. The source directory includes original SVGs and the renderer. AeroGlass.frag adapts advanced.frag from the supplied AeroShell KWin components to Qt Quick shader uniforms and independent wallpaper texture. Original shader and licenses are in source/.

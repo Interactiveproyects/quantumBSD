@@ -26,13 +26,19 @@ for directory in /lib /usr/lib /usr/local/lib; do
     mkdir -p "$work/installed$directory"
     for library in "$directory"/*.so*; do
         if [ -f "$library" ]; then
-            cp -pL "$library" "$work/installed$directory/"
+            cp -L "$library" "$work/installed$directory/"
         fi
     done
 done
 if [ -f /var/run/ld-elf.so.hints ]; then
     cp /var/run/ld-elf.so.hints "$work/installed/var/run/"
 fi
+# pkg resolves required SONAMEs against the installed-package database.
+# Copy the build machine metadata into the disposable desktop root, whose
+# shared libraries were copied above. The signed package itself is still
+# installed and checksum-verified from the newly built catalog.
+mkdir -p "$work/installed/var/db/pkg"
+cp /var/db/pkg/local.sqlite "$work/installed/var/db/pkg/local.sqlite"
 cat > "$work/repos/QuantumDesktop.conf" <<EOF
 QuantumDesktop: {
     url: "file://$repository",
@@ -48,6 +54,7 @@ test "$("$pkg" -r "$work/installed" query '%v' quantum-game-bar)" = "$version"
 test "$(cat "$work/installed/usr/local/share/quantum/game-bar-version")" = "$version"
 test -x "$work/installed/usr/local/bin/quantum-optimize"
 test -x "$work/installed/usr/local/bin/quantum-theme"
+test -x "$work/installed/usr/local/bin/quantum-center"
 test -x "$work/installed/usr/local/libexec/quantum-bsd/network"
 native="$work/installed/usr/local/etc/xdg/quickshell/quantum/modules/materium/inir-native/runtime/scripts"
 "$native/native-tools/qjs" -e 'if (6 * 7 !== 42) throw Error("QuickJS")'
