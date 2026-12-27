@@ -1,0 +1,63 @@
+#!/usr/local/bin/python3.12
+"""Select a monitor-advertised refresh rate before SDDM draws the greeter."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+
+CACHE = Path("/var/run/quantum-display-modes.json")
+OUTPUT = re.compile(r"^(\S+) connected(?: primary)? (\d+)x(\d+)[+-]\d+[+-]\d+")
+MODE = re.compile(r"^\s+(\d+)x(\d+)\s+(.+)$")
+
+
+def active_modes(text):
+    outputs = {}
+    current = None
+    for line in text.splitlines():
+        if not line.startswith(" "):
+            match = OUTPUT.match(line)
+            current = match[1] if match else None
+            if match:
+                outputs[current] = {"width": int(match[2]), "height": int(match[3]), "rates": [], "current": 0}
+        elif current and (match := MODE.match(line)):
+            output = outputs[current]
+            if (int(match[1]), int(match[2])) != (output["width"], output["height"]):
+                continue
+            for rate in match[3].split():
+                value = rate.rstrip("*+")
+                if not re.fullmatch(r"\d+(?:\.\d+)?", value):
+                    continue
+                output["rates"].append(float(value))
+                if "*" in rate:
+                    output["current"] = float(value)
+    return outputs
+
+
+def main():
+    if not any(Path("/dev/dri").glob("card*")):
+        return
+    try:
+        result = subprocess.run(["/usr/local/bin/xrandr", "--query"], capture_output=True, text=True, timeout=5, check=True)
+        selected = {}
+        for name, output in active_modes(result.stdout).items():
+            if not output["rates"]:
+                continue
+            rate = max(output["rates"])
+            if abs(rate - output["current"]) > .01:
+                command = ["/usr/local/bin/xrandr", "--output", name, "--mode",
+                           f'{output["width"]}x{output["height"]}', "--rate", str(rate)]
+                if subprocess.run(command, capture_output=True, timeout=5).returncode:
+                    continue
+            connector = re.sub(r"^HDMI-(\d+)$", r"HDMI-A-\1", name)
+            selected[connector] = [output["width"], output["height"], rate]
+        temporary = CACHE.with_suffix(".tmp")
+        temporary.write_text(json.dumps(selected) + "\n")
+        os.chmod(temporary, 0o644)
+        temporary.replace(CACHE)
+    except (OSError, subprocess.SubprocessError):
+        return
+
+
+if __name__ == "__main__":
+    main()

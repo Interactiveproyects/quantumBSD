@@ -1,0 +1,15 @@
+#!/bin/sh
+# Native KDE/Wayland session. The regular Quantum desktop remains available.
+set -eu
+export PATH="/usr/local/bin:/usr/local/sbin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+export XDG_CURRENT_DESKTOP=KDE XDG_SESSION_DESKTOP=KDE
+export XDG_SESSION_TYPE=wayland
+export XDG_CONFIG_DIRS=/usr/local/etc/xdg:/etc/xdg
+export XDG_DATA_DIRS=/usr/local/share:/usr/share
+export QT_QPA_PLATFORMTHEME=kde
+unset QT_WAYLAND_DISABLE_WINDOWDECORATION
+/usr/local/libexec/quantum-bsd/aeroshell-config
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    exec /usr/local/bin/dbus-run-session -- /usr/local/bin/startplasma-wayland
+fi
+exec /usr/local/bin/startplasma-wayland

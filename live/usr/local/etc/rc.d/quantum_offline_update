@@ -1,0 +1,21 @@
+#!/bin/sh
+# PROVIDE: quantum_offline_update
+# REQUIRE: FILESYSTEMS
+# BEFORE: sddm
+# KEYWORD: nojail
+
+. /etc/rc.subr
+name=quantum_offline_update
+rcvar=quantum_offline_update_enable
+start_cmd=quantum_offline_update_start
+stop_cmd=:
+
+quantum_offline_update_start()
+{
+    [ ! -e /etc/quantumbsd-live ] || return 0
+    /usr/local/libexec/quantum-bsd/update-system apply
+}
+
+load_rc_config "$name"
+: ${quantum_offline_update_enable:=YES}
+run_rc_command "$1"

@@ -25,6 +25,10 @@ def git(directory, *args, env=None):
 def source_fingerprint(source):
     hashes = (git(source, "rev-parse", "HEAD:components"),
               git(source, "rev-parse", "HEAD:packaging/build.py"),
+              git(source, "rev-parse", "HEAD:live/usr/local/bin/quantum-center"),
+              git(source, "rev-parse", "HEAD:live/usr/local/bin/quantum-displays"),
+              git(source, "rev-parse", "HEAD:client"),
+              git(source, "rev-parse", "HEAD:install-channel.sh"),
               git(source, "rev-parse", "HEAD:third-party/materium/inir-native"),
               git(source, "rev-parse", "HEAD:third-party/serpantinum"),
               git(source, "rev-parse", "HEAD:third-party/caelestia"))
@@ -72,7 +76,10 @@ def publish(source, catalog, built, version):
     }, indent=2) + "\n")
     git(catalog, "config", "user.name", "QuantumBSD Release")
     git(catalog, "config", "user.email", "quantumbsd@users.noreply.github.com")
-    git(catalog, "add", "--", "repository", STATE)
+    for name in ("update-system", "updates", "QuantumDesktop.conf"):
+        shutil.copy2(source / "client" / name, catalog / "client" / name)
+    shutil.copy2(source / "install-channel.sh", catalog / "install-channel.sh")
+    git(catalog, "add", "--", "repository", STATE, "client", "install-channel.sh")
     git(catalog, "commit", "-m", f"QuantumBSD desktop {version} ({current[:12]})")
     key = os.environ["DEPLOY_KEY"]
     if not key:

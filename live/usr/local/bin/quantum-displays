@@ -1,0 +1,10 @@
+#!/bin/sh
+# Use the output manager that belongs to the active compositor.
+case "${XDG_CURRENT_DESKTOP:-}" in
+ KDE|KDE:*) exec /usr/local/bin/kcmshell6 kcm_kscreen "$@" ;;
+esac
+if command -v wdisplays >/dev/null 2>&1; then
+    wdisplays "$@" && exec quantum-theme save-outputs
+    exit $?
+fi
+exec quantum-center --resolution

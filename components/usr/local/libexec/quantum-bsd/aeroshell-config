@@ -1,0 +1,29 @@
+#!/bin/sh
+# Seed only the settings used by the native Winztum session.
+set -eu
+config="${XDG_CONFIG_HOME:-$HOME/.config}"
+mkdir -p "$config/autostart"
+if [ ! -e "$config/quantum-aeroshell-initialized" ]; then
+    /usr/local/bin/kwriteconfig6 --file plasmarc --group Theme --key name Vista-Black
+    /usr/local/bin/kwriteconfig6 --file kwinrc --group Plugins --key aeroglassblurEnabled true
+    /usr/local/bin/kwriteconfig6 --file kwinrc --group Plugins --key aeroglideEnabled true
+    /usr/local/bin/kwriteconfig6 --file kwinrc --group Plugins --key aerosquashEnabled true
+    /usr/local/bin/kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled false
+    /usr/local/bin/kwriteconfig6 --file kwinrc --group Plugins --key smodsnapEnabled true
+    /usr/local/bin/kwriteconfig6 --file kwinrc --group 'Effect-aeroglassblur' --key TextureLocation /usr/local/share/vistathemeplasma/reflection.png
+    /usr/local/bin/kwriteconfig6 --file kwinrc --group TabBox --key LayoutName thumbnail_aero
+    /usr/local/bin/kwriteconfig6 --file kwinrc --group TabBoxAlternative --key LayoutName flip3d
+    /usr/local/bin/kwriteconfig6 --file kwinrc --group Outline --key QmlPath aeroshell/outline/plasma/outline.qml
+    /usr/local/bin/kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.smod.smod
+    /usr/local/bin/kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme SMOD
+    /usr/local/bin/kwriteconfig6 --file kdeglobals --group General --key ColorScheme Aero
+    touch "$config/quantum-aeroshell-initialized"
+fi
+cat > "$config/autostart/org.kde.plasmashell.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Winztum (AeroShell)
+Exec=/usr/local/libexec/quantum-bsd/aeroshell-shell-start
+X-DBUS-StartupType=Unique
+OnlyShowIn=KDE;
+DESKTOP

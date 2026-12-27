@@ -55,6 +55,9 @@ test "$(cat "$work/installed/usr/local/share/quantum/game-bar-version")" = "$ver
 test -x "$work/installed/usr/local/bin/quantum-optimize"
 test -x "$work/installed/usr/local/bin/quantum-theme"
 test -x "$work/installed/usr/local/bin/quantum-center"
+test -x "$work/installed/usr/local/bin/quantum-displays"
+test -x "$work/installed/usr/local/bin/quantum-aero-network"
+grep -q 'root.needed = false;' "$work/installed/usr/local/etc/xdg/quickshell/quantum/modules/Splash.qml"
 test -x "$work/installed/usr/local/libexec/quantum-bsd/network"
 native="$work/installed/usr/local/etc/xdg/quickshell/quantum/modules/materium/inir-native/runtime/scripts"
 "$native/native-tools/qjs" -e 'if (6 * 7 !== 42) throw Error("QuickJS")'

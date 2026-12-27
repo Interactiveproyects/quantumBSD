@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=QuantumBSD Winztum (AeroShell)
+Comment=Sesión nativa de AeroShell con KWin
+Exec=/usr/local/bin/quantum-aeroshell-session
+TryExec=/usr/local/bin/quantum-aeroshell-session
+DesktopNames=KDE;QuantumBSD;

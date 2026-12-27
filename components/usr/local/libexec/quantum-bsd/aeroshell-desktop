@@ -1,0 +1,8 @@
+#!/bin/sh
+# Launch the upstream Plasma shell using its real shell plugin.
+set -eu
+export QT_QPA_PLATFORM=wayland
+export QT_QPA_PLATFORMTHEME=kde
+export XDG_CURRENT_DESKTOP=KDE
+unset QT_WAYLAND_DISABLE_WINDOWDECORATION
+exec /usr/local/bin/plasmashell --no-respawn --shell-plugin io.gitgud.catpswin56.desktop

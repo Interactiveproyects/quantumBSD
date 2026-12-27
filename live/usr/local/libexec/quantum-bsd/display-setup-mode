@@ -1,0 +1,4 @@
+#!/bin/sh
+# Set the refresh rate before the original SDDM setup and boot playback.
+ /usr/local/libexec/quantum-bsd/display-refresh || true
+exec /usr/local/libexec/quantum-bsd/display-setup "$@"

@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+export QUANTUM_NATIVE_AERO=1
+# This is the same original startup scene, including its video and audio.
+exec /usr/local/bin/qs -p /usr/local/etc/xdg/quickshell/quantum/shell.qml

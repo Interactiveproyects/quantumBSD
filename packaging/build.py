@@ -12,7 +12,15 @@ import tempfile
 PKG = "/usr/local/sbin/pkg-static"
 NAME = "quantum-game-bar"
 VERSION_FILE = Path("usr/local/share/quantum/game-bar-version")
-TOOLS = {"usr/local/libexec/quantum-bsd/network", "usr/local/bin/quantum-theme", "usr/local/bin/quantum-optimize", "usr/local/bin/quantum-clima", "usr/local/share/applications/quantum-clima.desktop"}
+TOOLS = {"usr/local/libexec/quantum-bsd/network", "usr/local/bin/quantum-theme", "usr/local/bin/quantum-optimize", "usr/local/bin/quantum-clima", "usr/local/share/applications/quantum-clima.desktop", "usr/local/bin/quantum-aero-network"}
+# Full native Plasma requires the platform image and its system libraries.
+ISO_ONLY = {
+    "usr/local/bin/quantum-aeroshell-session",
+    "usr/local/libexec/quantum-bsd/aeroshell-config",
+    "usr/local/libexec/quantum-bsd/aeroshell-desktop",
+    "usr/local/libexec/quantum-bsd/aeroshell-shell-start",
+    "usr/local/share/wayland-sessions/quantum-aeroshell.desktop",
+}
 PREFIXES = ("usr/local/etc/xdg/quickshell/quantum/", "usr/local/share/backgrounds/quantum/")
 
 
@@ -60,13 +68,16 @@ def main():
             if not f.is_file():
                 continue
             relative = f.relative_to(source)
+            if "__pycache__" in relative.parts or f.suffix == ".pyc" or str(relative) in ISO_ONLY:
+                continue
             if str(relative) not in TOOLS and not str(relative).startswith(PREFIXES):
                 raise ValueError(f"Ruta fuera del escritorio: {relative}")
             dest = desktop / relative
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, dest)
-        center = Path("usr/local/bin/quantum-center")
-        shutil.copy2(source.parent / "live" / center, desktop / center)
+        for name in ("quantum-center", "quantum-displays"):
+            tool = Path("usr/local/bin") / name
+            shutil.copy2(source.parent / "live" / tool, desktop / tool)
         native = desktop / "usr/local/etc/xdg/quickshell/quantum/modules/materium/inir-native"
         recipe = source.parent / "third-party/materium/inir-native/prepare.py"
         subprocess.run(["/usr/local/bin/python3.12", str(recipe), str(native)], check=True)

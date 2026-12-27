@@ -457,9 +457,20 @@ def has_wayfire_plugin(name):
 def outputs_ini():
     """[output:NOMBRE] guardados por save-outputs (resolución, posición, escala, giro de cada monitor)."""
     try:
-        return (CONFIG / "quantum" / "outputs.ini").read_text()
+        saved = (CONFIG / "quantum" / "outputs.ini").read_text()
     except OSError:
-        return ""
+        saved = ""
+    try:
+        startup = json.loads(Path("/var/run/quantum-display-modes.json").read_text())
+    except (OSError, ValueError):
+        return saved
+    defaults = []
+    for name, mode in startup.items():
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", name) or f"[output:{name}]" in saved:
+            continue
+        width, height, refresh = mode
+        defaults.append(f"[output:{name}]\nmode = {width}x{height}@{round(refresh * 1000)}\n")
+    return "\n".join(defaults) + "\n" + saved
 
 
 def save_outputs(custom=None):

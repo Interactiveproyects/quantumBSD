@@ -1,6 +1,7 @@
 #!/usr/local/bin/python3.12
 """Recover an unsuccessful Wayfire startup without changing user preferences."""
 import ctypes
+import json
 import os
 from pathlib import Path
 import re
@@ -96,6 +97,37 @@ def main(config, arguments):
         modes = modes[modes.index(forced):]
     elif legacy_gpu():
         modes = ["software", "hardware", "pixman"]
+
+    settings = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "quantum/settings.json"
+    try:
+        selected = json.loads(settings.read_text()).get("ui", {}).get("shell", "winztum")
+    except (OSError, ValueError):
+        selected = "winztum"
+    native = Path("/usr/local/bin/quantum-aeroshell-session")
+    if (selected == "winztum" and not forced and not legacy_gpu()
+            and native.is_file() and list(Path("/dev/dri").glob("renderD*"))
+            and list(Path("/dev/dri").glob("card*"))):
+        log("starting native AeroShell")
+        marker.unlink(missing_ok=True)
+        try:
+            child = subprocess.Popen([str(native)], process_group=0)
+        except OSError as error:
+            log(str(error))
+        else:
+            deadline = time.monotonic() + 135
+            while not stopping and child.poll() is None and not marker.exists():
+                if time.monotonic() >= deadline:
+                    break
+                time.sleep(.25)
+            if marker.exists() and child.poll() is None and not stopping:
+                log("desktop ready (native AeroShell)")
+                while not stopping and child.poll() is None:
+                    time.sleep(.25)
+                status = child.poll()
+                cleanup()
+                return 0 if stopping else (status if status >= 0 else 128 - status)
+            cleanup()
+            log("native AeroShell startup unsuccessful; trying compatible renderer")
 
     for mode in modes:
         if stopping:

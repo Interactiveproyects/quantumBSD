@@ -627,11 +627,11 @@ def settings_page():
         ("video-display", _("Pantallas"), _("Resolución, frecuencia, escala y varios monitores."),
          _("Abrir"), lambda: launch("quantum-displays")),
         ("preferences-desktop-display", _("Resolución a medida"), _("Si no aparece la resolución que usabas (por ejemplo 1920x1080 con cable VGA)."),
-         _("Elegir"), lambda: ResolutionDialog(w).exec()),
+         _("Elegir"), lambda: launch("quantum-displays") if os.environ.get("XDG_CURRENT_DESKTOP") == "KDE" else ResolutionDialog(w).exec()),
         ("network-wireless", _("Red"), _("Wi-Fi, cable, VPN y contraseñas guardadas."),
-         _("Abrir"), lambda: launch("nm-connection-editor")),
+         _("Abrir"), lambda: launch("quantum-aero-network")),
         ("bluetooth", _("Bluetooth"), _("Vincula audífonos, controles y teclados."),
-         _("Abrir"), lambda: launch("blueman-manager")),
+         _("Abrir"), lambda: launch("quantum-bluetooth")),
         ("audio-volume-high", _("Sonido"), _("Parlantes, micrófono y volumen por app."),
          _("Abrir"), lambda: launch("pavucontrol")),
         ("preferences-desktop-font", _("Apariencia de apps"), _("Fuentes, íconos y cursor de las apps GTK."),
@@ -969,9 +969,10 @@ class ResolutionDialog(QDialog):
         cl.addWidget(label(_("También puedes escribir otra, por ejemplo 1920x1200."), "muted"))
         cl.addWidget(label(_("Frecuencia"), "h2"))
         self.hz = QComboBox()
-        for hz in (60, 75, 50, 59.94):
-            self.hz.addItem(f"{hz:g} Hz", float(hz))
         cl.addWidget(self.hz)
+        self.out.currentIndexChanged.connect(self.select_output)
+        self.res.currentTextChanged.connect(self.select_refresh)
+        self.select_output()
         lay.addWidget(c)
         self.info = label("", "muted")
         lay.addWidget(self.info)
@@ -1003,6 +1004,30 @@ class ResolutionDialog(QDialog):
     def current(o):
         m = next((m for m in o.get("modes", []) if m.get("current")), None)
         return (m["width"], m["height"], float(m.get("refresh") or 60)) if m else None
+
+    def select_output(self, *_):
+        output = next((o for o in self.outputs if o["name"] == self.out.currentData()), None)
+        current = self.current(output) if output else None
+        if current:
+            self.res.setCurrentText(f"{current[0]}x{current[1]}")
+        self.select_refresh()
+
+    def select_refresh(self, *_):
+        output = next((o for o in self.outputs if o["name"] == self.out.currentData()), None)
+        match = re.fullmatch(r"\s*(\d+)x(\d+)\s*", self.res.currentText())
+        rates = set()
+        current = self.current(output) if output else None
+        if match and output:
+            size = tuple(map(int, match.groups()))
+            rates = {float(m["refresh"]) for m in output.get("modes", [])
+                     if (m["width"], m["height"]) == size and float(m.get("refresh") or 0) > 0}
+        self.hz.clear()
+        for hz in sorted(rates or {60, 75, 50, 59.94}, reverse=True):
+            self.hz.addItem(f"{hz:g} Hz", float(hz))
+        if current and match and tuple(map(int, match.groups())) == current[:2]:
+            index = self.hz.findData(current[2])
+            if index >= 0:
+                self.hz.setCurrentIndex(index)
 
     def confirming(self, on):
         # al confirmar, la ventana se achica a un aviso chico, centrado y al frente: con una resolución baja
@@ -1040,7 +1065,10 @@ class ResolutionDialog(QDialog):
         back = (["--mode", f"{cur[0]}x{cur[1]}@{cur[2]:.3f}Hz"] if cur else ["--preferred"])
         self.prev = (name, back)
         self.chosen = (name, w, h, hz)
-        r = subprocess.run(["wlr-randr", "--output", name, "--custom-mode", f"{w}x{h}@{hz:g}Hz"],
+        advertised = any(m["width"] == w and m["height"] == h and
+                         abs(float(m.get("refresh") or 0) - hz) < .001 for m in o.get("modes", []))
+        mode = "--mode" if advertised else "--custom-mode"
+        r = subprocess.run(["wlr-randr", "--output", name, mode, f"{w}x{h}@{hz:g}Hz"],
                            capture_output=True, text=True)
         if r.returncode != 0:
             self.info.setText(_("Tu pantalla no aceptó esa resolución: {0}").format((r.stderr or r.stdout).strip()[:160]))
@@ -1376,6 +1404,7 @@ def main():
                         help=_("modo inicio de sesión: no abre si el usuario lo desactivó"))
     parser.add_argument("--page", default="inicio",
                         help=_("página inicial: inicio, apps, ajustes, windows, sistema, comunidad"))
+    parser.add_argument("--resolution", action="store_true", help=_("Abrir el ajuste de resolución"))
     parser.add_argument("--screenshot", metavar="ARCHIVO",
                         help=_("guarda una captura de cada página (para desarrollo)"))
     args, qt_args = parser.parse_known_args()
@@ -1390,6 +1419,9 @@ def main():
     if "Inter" in QFontDatabase.families():
         app.setFont(QFont("Inter", 10))
     app.setStyleSheet(stylesheet(colors()))
+
+    if args.resolution:
+        return ResolutionDialog().exec()
 
     # Los colores cambian en vivo cuando quantum-theme los regenera (fondo, modo claro/oscuro)
     watcher = QFileSystemWatcher(app)

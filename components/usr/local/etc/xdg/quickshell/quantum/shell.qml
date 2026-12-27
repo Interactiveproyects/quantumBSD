@@ -78,7 +78,7 @@ ShellRoot {
     LazyLoader {
         id: desktop
         activeAsync: startupSplash.desktopMayLoad
-        source: "Desktop.qml"
+        source: Quickshell.env("QUANTUM_NATIVE_AERO") === "1" ? "AeroDesktop.qml" : "Desktop.qml"
     }
     Binding {
         target: desktop.active ? desktop.item : null

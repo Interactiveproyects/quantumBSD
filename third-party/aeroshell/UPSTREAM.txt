@@ -1,0 +1,10 @@
+The supplied VistaThemePlasma Plasma/6.8 installer also requires these two
+native libraries. The builds use the upstream branch and exact commits below.
+
+libplasma
+https://gitgud.io/aeroshell/libplasma.git
+Plasma/6.8 d514f51b73a77b15cbefb76923937af5d6a73b63
+
+SMOD
+https://gitgud.io/aeroshell/smod.git
+Plasma/6.8 67e24c0212a955a8684701cdde05c27215618e7b

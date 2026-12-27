@@ -65,7 +65,9 @@ settings="${XDG_CONFIG_HOME:-$HOME/.config}/quantum/settings.json"
 # A prepared config is reusable on ordinary logins. A package update or edit
 # to settings still causes regeneration before Wayfire reads the config.
 if [ ! -s "$state/wayfire.ini" ] || [ "$settings" -nt "$state/wayfire.ini" ] ||
-   [ /usr/local/bin/quantum-theme -nt "$state/wayfire.ini" ]; then
+   [ /usr/local/bin/quantum-theme -nt "$state/wayfire.ini" ] ||
+   [ /var/run/quantum-display-modes.json -nt "$state/wayfire.ini" ] ||
+   [ "${XDG_CONFIG_HOME:-$HOME/.config}/quantum/outputs.ini" -nt "$state/wayfire.ini" ]; then
  quantum-theme apply
 fi
 # Cap the compositor log without changing its lifetime or signal handling.

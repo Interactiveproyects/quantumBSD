@@ -1,0 +1,145 @@
+#!/usr/local/bin/python3.12
+"""Network management for the native Winztum Plasma session."""
+import json
+import sys
+from PyQt6.QtCore import QProcess, Qt, QTimer
+from PyQt6.QtWidgets import (
+    QApplication, QDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
+    QInputDialog, QLineEdit, QPushButton, QVBoxLayout,
+)
+
+HELPER = "/usr/local/libexec/quantum-bsd/network"
+
+
+class NetworkDialog(QDialog):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Red · QuantumBSD")
+        self.resize(440, 450)
+        self.state = {}
+        self.pending = False
+        self.status_process = QProcess(self)
+        self.status_process.finished.connect(self.read_status)
+        self.action_process = QProcess(self)
+        self.action_process.finished.connect(self.action_done)
+        layout = QVBoxLayout(self)
+        self.summary = QLabel("Buscando interfaces…")
+        self.summary.setWordWrap(True)
+        layout.addWidget(self.summary)
+        row = QHBoxLayout()
+        self.toggle = QPushButton("Wi-Fi")
+        self.toggle.clicked.connect(lambda: self.radio("toggle"))
+        self.scan = QPushButton("Buscar redes")
+        self.scan.clicked.connect(lambda: self.radio("scan"))
+        row.addWidget(self.toggle)
+        row.addWidget(self.scan)
+        layout.addLayout(row)
+        self.networks = QListWidget()
+        self.networks.itemActivated.connect(self.activate_network)
+        layout.addWidget(self.networks)
+        self.connect_button = QPushButton("Conectar o desconectar")
+        self.connect_button.clicked.connect(self.connect_selected)
+        layout.addWidget(self.connect_button)
+        self.message = QLabel()
+        self.message.setWordWrap(True)
+        layout.addWidget(self.message)
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.refresh)
+        self.timer.start(5000)
+        self.refresh()
+
+    def refresh(self):
+        if self.status_process.state() == QProcess.ProcessState.NotRunning:
+            self.status_process.start(HELPER, ["status"])
+
+    def read_status(self):
+        try:
+            self.state = json.loads(bytes(self.status_process.readAllStandardOutput()))
+        except (ValueError, UnicodeError):
+            self.summary.setText("No se pudo consultar el servicio de red.")
+            return
+        wifi = self.state.get("wifi") or {}
+        enabled = self.state.get("wifiEnabled", False)
+        has_device = bool(self.state.get("interface"))
+        if wifi.get("connected"):
+            summary = "Conectado a " + wifi.get("name", "")
+        elif self.state.get("defaultRoute"):
+            summary = "Conexión por cable disponible"
+        elif has_device:
+            summary = "Wi-Fi activado" if enabled else "Wi-Fi desactivado"
+        else:
+            summary = "No se detectó una interfaz Wi-Fi"
+        self.summary.setText(summary)
+        self.toggle.setText("Desactivar Wi-Fi" if enabled else "Activar Wi-Fi")
+        self.toggle.setEnabled(has_device and not self.pending)
+        self.scan.setEnabled(has_device and enabled and not self.pending)
+        current = self.networks.currentItem()
+        selected = current.data(Qt.ItemDataRole.UserRole).get("name") if current else None
+        self.networks.clear()
+        for network in self.state.get("networks", []):
+            strength = round(network.get("signalStrength", 0) * 100)
+            label = f"{network['name']}  ·  {strength}%"
+            if network.get("connected"):
+                label += "  ·  Conectado"
+            item = QListWidgetItem(label)
+            item.setData(Qt.ItemDataRole.UserRole, network)
+            self.networks.addItem(item)
+            if selected == network["name"]:
+                self.networks.setCurrentItem(item)
+        self.connect_button.setEnabled(has_device and enabled and not self.pending)
+
+    def radio(self, action):
+        self.start_action(["radio", action])
+
+    def connect_selected(self):
+        item = self.networks.currentItem()
+        if item:
+            self.activate_network(item)
+
+    def activate_network(self, item):
+        if self.pending:
+            return
+        network = item.data(Qt.ItemDataRole.UserRole)
+        connected = network.get("connected")
+        secret = ""
+        if not connected and not network.get("known") and network.get("security") != "open":
+            secret, accepted = QInputDialog.getText(
+                self, "Clave Wi-Fi", network["name"], QLineEdit.EchoMode.Password)
+            if not accepted:
+                return
+        request = {
+            "action": "disconnect" if connected else "connect",
+            "ssid": network["name"],
+            "security": network.get("security", "open"),
+            "password": secret,
+        }
+        self.start_action(["apply"], json.dumps(request).encode() + b"\n")
+
+    def start_action(self, arguments, data=None):
+        if self.pending:
+            return
+        self.pending = True
+        self.toggle.setEnabled(False)
+        self.scan.setEnabled(False)
+        self.connect_button.setEnabled(False)
+        self.message.setText("Aplicando cambios…")
+        self.action_process.start("/usr/local/bin/pkexec", ["--disable-internal-agent", HELPER, *arguments])
+        if data:
+            self.action_process.write(data)
+            self.action_process.closeWriteChannel()
+
+    def action_done(self):
+        self.pending = False
+        try:
+            result = json.loads(bytes(self.action_process.readAllStandardOutput()))
+            self.message.setText(result.get("message", ""))
+        except (ValueError, UnicodeError):
+            self.message.setText("No se pudo modificar la conexión.")
+        self.refresh()
+
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    window = NetworkDialog()
+    window.show()
+    sys.exit(app.exec())
