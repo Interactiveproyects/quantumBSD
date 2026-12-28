@@ -8,10 +8,17 @@ rcvar=quantum_enable
 start_cmd=quantum_start
 stop_cmd=:
 quantum_start() {
- /usr/bin/install -d -m 0755 -o root -g wheel /var/run/user
+ /usr/bin/install -d -m 0755 -o root -g wheel /var/run/user /var/run/xdg
+ # pam_xdg requires the runtime directory to belong to the account's real UID/GID.
  for name in $(awk -F: '$3 >= 1000 && $3 < 65000 && $7 !~ /nologin/ {print $1}' /etc/passwd); do
   uid=$(id -u "$name")
-  install -d -m 700 -o "$name" -g wheel "/var/run/user/$uid"
+  gid=$(id -g "$name")
+  for runtime in "/var/run/user/$uid" "/var/run/xdg/$name"; do
+   [ ! -L "$runtime" ] || continue
+   /usr/bin/install -d -m 0700 -o "$uid" -g "$gid" "$runtime"
+   /usr/sbin/chown "$uid:$gid" "$runtime"
+   /bin/chmod 0700 "$runtime"
+  done
  done
  # Load drivers only for the GPU present. Experimental VirtIO driver is VM-only.
  graphics=$(pciconf -l | grep -E 'class=0x03[0-9a-f]+ ')
