@@ -813,6 +813,8 @@ def write_login(s):
         return
     dst = d / f"{os.environ.get('USER') or HOME.name}.jpg"
     wall = Path(wall_still(s["appearance"].get("wallpaper", "")))
+    if s.get("ui", {}).get("shell") == "lunarium":
+        wall = Path("/usr/local/share/backgrounds/quantum/lunarium.jpg")
     try:
         if not wall.is_file():
             dst.unlink(missing_ok=True)
@@ -825,6 +827,14 @@ def write_login(s):
 
 def write_idle(s):
     """hypridle.conf desde Personalizar → Pantalla de bloqueo; si cambió, se reinicia hypridle."""
+    if Path("/etc/quantumbsd-live").is_file():
+        # The live account has no password and must remain accessible.
+        target = STATE / "hypridle.conf"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("# QuantumBSD Live: automatic session locking disabled.\n")
+        if os.environ.get("WAYLAND_DISPLAY") and shutil.which("hypridle"):
+            subprocess.run(["pkill", "-x", "hypridle"], capture_output=True)
+        return
     mins = int((s.get("lock") or {}).get("idleMinutes", 10) or 0)
     lines = ["# QuantumBSD: inactividad (lo escribe quantum-theme desde Personalizar → Pantalla de bloqueo).",
              "general {", "    lock_cmd = qs -c quantum ipc call lock lockAsleep", "    before_sleep_cmd = qs -c quantum ipc call lock lockAsleep", "}"]

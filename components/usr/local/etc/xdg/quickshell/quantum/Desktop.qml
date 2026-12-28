@@ -24,6 +24,7 @@ import "modules/caelestial"
 import "modules/desktop"
 import "modules/nimbus"
 import "modules/materium"
+import "modules/lunarium"
 import "modules/updates"
 import "modules/editmode"
 
@@ -45,6 +46,7 @@ Scope {
         function onSessionOpenChanged(): void { if (Shell.sessionOpen) desktopRoot.sessionLoaded = true; }
     }
     Background {}
+    LazyLoader { active: Parts.top === "lunarium"; Lunarium {} }
     MateriumNative {}
     SerpantinumNative {}
     CaelestiaNative {}

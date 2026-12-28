@@ -9,6 +9,8 @@ start_cmd=quantum_start
 stop_cmd=:
 quantum_start() {
  /usr/bin/install -d -m 0755 -o root -g wheel /var/run/user /var/run/xdg
+ # SDDM reads per-user wallpaper copies without accessing private home directories.
+ /usr/bin/install -d -m 1733 -o root -g wheel /var/lib/quantum/login
  # pam_xdg requires the runtime directory to belong to the account's real UID/GID.
  for name in $(awk -F: '$3 >= 1000 && $3 < 65000 && $7 !~ /nologin/ {print $1}' /etc/passwd); do
   uid=$(id -u "$name")

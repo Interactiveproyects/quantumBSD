@@ -33,6 +33,10 @@ def create(root, destination, version):
         "maintainer": "QuantumBSD <quantumbsd@users.noreply.github.com>",
         "www": "https://quantumbsd.sourceforge.io/",
         "prefix": "/usr/local", "files": files,
+        "scripts": {
+            "post-install": "/usr/bin/install -d -m 1733 -o root -g wheel /var/lib/quantum/login",
+            "post-upgrade": "/usr/bin/install -d -m 1733 -o root -g wheel /var/lib/quantum/login",
+        },
     }
     with tempfile.NamedTemporaryFile(mode="w", dir=root.parent) as manifest:
         json.dump(spec, manifest)

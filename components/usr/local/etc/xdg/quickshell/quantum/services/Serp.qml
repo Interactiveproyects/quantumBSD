@@ -54,6 +54,12 @@ Singleton {
             if (!keepWallpaper) look.wallpaper = Settings.winztumWallpaper;
             Settings.setMany({ appearance: look, layout: { launcher: "quantum", style: "split" },
                                ui: { shell: id, style: "winztum", mixTop: "", mixDock: "", mixDesk: "", mixCc: "", mixLauncher: "" } });
+        } else if (id === "lunarium") {
+            Settings.ui.before = { wallpaper: a.wallpaper, accent: a.accent, dynamicColors: a.dynamicColors, mode: a.mode };
+            const look = keepLook ? {} : { mode: "dark", accent: "#CBA6F7", dynamicColors: false, blur: true, glassTint: "#181825" };
+            if (!keepWallpaper) look.wallpaper = "/usr/local/share/backgrounds/quantum/lunarium.jpg";
+            Settings.setMany({ appearance: look, layout: { launcher: "quantum", style: "split" },
+                ui: { shell: id, style: "custom", mixTop: "", mixDock: "", mixDesk: "", mixCc: "", mixLauncher: "" } });
         } else if (id === "materium") {
             Settings.ui.before = { wallpaper: a.wallpaper, accent: a.accent, dynamicColors: a.dynamicColors, mode: a.mode };
             const look = keepLook ? {} : { mode: "dark", dynamicColors: false, accent: "#B6A0FF", blur: true, panelOpacity: 0.64, glassTint: "#43266a" };

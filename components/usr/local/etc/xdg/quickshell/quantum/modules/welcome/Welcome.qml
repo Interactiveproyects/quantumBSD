@@ -514,6 +514,7 @@ PanelWindow {
           desc: I18n.t("Inspirado en Caelestia Shell, pero más liviano: barra arriba, dock flotante y paneles de vidrio con tus colores.") },
         { id: "serpantium", name: I18n.t("Serpantium"), tag: I18n.t("Píldoras"),
           desc: I18n.t("Inspirado en Serpantinum de ilyamiro: barra de píldoras, paneles oscuros que bajan, letra monoespaciada y tonos rosados.") },
+        { id: "lunarium", name: "Lunarium", tag: "Moon", desc: I18n.t("Interfaz lunar con órbitas interactivas.") },
         { id: "materium", name: "Materium", tag: "iNiR", desc: I18n.t("Paneles y widgets de vidrio.") },
         { id: "nimbus", name: I18n.t("Nimbus"), tag: I18n.t("Píldoras"),
           desc: I18n.t("Píldoras flotantes y un panel que se estira como una gota: tu día, tu PC y tu música, con engranajes vivos.") },

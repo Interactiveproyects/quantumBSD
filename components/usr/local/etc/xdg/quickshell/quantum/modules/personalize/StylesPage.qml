@@ -155,6 +155,7 @@ ColumnLayout {
             Repeater {
                 model: [{ v: "winztum", t: "Winztum", i: "desktop_windows" },
                         { v: "materium", t: "Materium", i: "landscape" },
+                        { v: "lunarium", t: "Lunarium", i: "dark_mode" },
                         { v: "serpantium", t: "Serptinum", i: "terminal" },
                         { v: "caelestial", t: "Caelestial", i: "blur_on" },
                         { v: "nimbus", t: "Nimbus", i: "cloud" },

@@ -17,6 +17,10 @@ Singleton {
     property real high: 0
     property real low: 0
     property int code: 0
+    property real wind: 0
+    property int humidity: 0
+    property int pop: 0
+    property var hourly: []
     property bool day: true
     property double updated: 0
 
@@ -80,7 +84,7 @@ Singleton {
             // la luz nocturna «al atardecer» (quantum-display) usa esta ubicación
             "mkdir -p \"$2\" && printf '%s %s\\n' \"$lat\" \"$lon\" > \"$2/location\"; " +
             "curl -sf -m 10 \"https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-            "&current=temperature_2m,apparent_temperature,weather_code,is_day" +
+            "&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m&wind_speed_unit=ms&hourly=temperature_2m,weather_code,precipitation_probability" +
             "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1\"",
             "sh", Settings.lock.city, Theme.stateDir]
         stdout: StdioCollector {
@@ -88,6 +92,15 @@ Singleton {
                 try {
                     const j = JSON.parse(text);
                     root.temp = j.current.temperature_2m;
+                    root.wind = j.current.wind_speed_10m;
+                    root.humidity = j.current.relative_humidity_2m;
+                    const start = Math.max(0, j.hourly.time.findIndex(t => t >= j.current.time));
+                    root.pop = j.hourly.precipitation_probability[start] ?? 0;
+                    root.hourly = j.hourly.time.slice(start, start + 8).map((t, i) => ({
+                        time: t.slice(11), temp: Math.round(j.hourly.temperature_2m[start + i]),
+                        icon: j.hourly.weather_code[start + i] === 0 ? "󰖙" : j.hourly.weather_code[start + i] < 4 ? "󰖕" : "󰖗",
+                        hex: "#CBA6F7"
+                    }));
                     root.feels = j.current.apparent_temperature;
                     root.code = j.current.weather_code;
                     root.day = j.current.is_day === 1;

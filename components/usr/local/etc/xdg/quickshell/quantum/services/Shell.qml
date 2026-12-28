@@ -33,6 +33,7 @@ Singleton {
     function materiumCall(action: string): void {
         Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/modules/materium/inir-native/runtime/materium.qml", "ipc", "call", "quantumMaterium", action]);
     }
+    property bool lunariumAppsOpen: false
     property bool materiumMusicOpen: false
     function toggleMateriumMusic(): void {
         if (locked) return;
@@ -75,6 +76,7 @@ Singleton {
 
     function closeAll(): void {
         gameBarOpen = false;
+        lunariumAppsOpen = false;
         launcherOpen = false;
         controlCenterOpen = false;
         sessionOpen = false;
@@ -148,12 +150,12 @@ Singleton {
     }
 
     function lock(): void {
-        if (serpNativeReady) serpCall("close");
-        if (caelestiaNativeReady) caelestiaCall("close", "");
         if (Quickshell.env("QUANTUM_LIVE") === "1") {
             Quickshell.execDetached(["notify-send", "QuantumBSD", I18n.t("La sesión live no tiene contraseña. El bloqueo estará disponible después de instalar.")]);
             return;
         }
+        if (serpNativeReady) serpCall("close");
+        if (caelestiaNativeReady) caelestiaCall("close", "");
         closeAll();
         lockRequested();
     }

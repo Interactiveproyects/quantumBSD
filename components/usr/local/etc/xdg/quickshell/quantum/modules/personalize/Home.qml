@@ -11,7 +11,7 @@ ColumnLayout {
     spacing: 18
     signal go(string id)
 
-    readonly property var styleNames: ({ winztum: "Winztum", materium: "Materium", quantum: I18n.t("Quantum"), clasico: I18n.t("Clásico"), moderno: I18n.t("Moderno"), muelle: I18n.t("Muelle"),
+    readonly property var styleNames: ({ lunarium: "Lunarium", winztum: "Winztum", materium: "Materium", quantum: I18n.t("Quantum"), clasico: I18n.t("Clásico"), moderno: I18n.t("Moderno"), muelle: I18n.t("Muelle"),
                                          gamer: I18n.t("Gamer"), minimal: I18n.t("Minimal"), custom: I18n.t("Tu propio estilo") })
     readonly property string shapeNow: Settings.dock.shape && Settings.dock.shape !== "auto" ? Settings.dock.shape
         : Parts.shell === "winztum" || !Settings.dock.floating ? "attached"
@@ -37,7 +37,7 @@ ColumnLayout {
             spacing: 6
             Txt { text: I18n.t("TU ESTILO ACTUAL"); font.pixelSize: Theme.textSmall; font.weight: Font.Bold; font.letterSpacing: 1.2; color: Theme.primary }
             Txt { Layout.fillWidth: true; text: home.styleNames[Settings.ui.style] ?? Settings.ui.style; font.pixelSize: 32; font.weight: Font.Black; elide: Text.ElideRight }
-            Txt { Layout.fillWidth: true; text: I18n.t("Forma del shell") + " · " + (({ winztum: "Winztum", materium: "Materium", serpantium: "Serptinum", nimbus: "Nimbus", aurora: "Aurora", caelestial: "Caelestial" })[Settings.ui.shell] ?? Settings.ui.shell)
+            Txt { Layout.fillWidth: true; text: I18n.t("Forma del shell") + " · " + (({ lunarium: "Lunarium", winztum: "Winztum", materium: "Materium", serpantium: "Serptinum", nimbus: "Nimbus", aurora: "Aurora", caelestial: "Caelestial" })[Settings.ui.shell] ?? Settings.ui.shell)
                   color: Theme.fgMuted }
             RowLayout {
                 Layout.topMargin: 10
