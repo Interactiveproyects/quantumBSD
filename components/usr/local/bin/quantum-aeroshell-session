@@ -9,6 +9,12 @@ export XDG_DATA_DIRS=/usr/local/share:/usr/share
 export QT_QPA_PLATFORMTHEME=kde
 unset QT_WAYLAND_DISABLE_WINDOWDECORATION
 /usr/local/libexec/quantum-bsd/aeroshell-config
+if [ -f /etc/quantumbsd-live ]; then
+    export QUANTUM_LIVE=1
+    export PATH="/usr/local/libexec/quantum-bsd/aeroshell-xwayland:$PATH"
+    /usr/local/bin/kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false
+    /usr/local/bin/kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnResume false
+fi
 if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
     exec /usr/local/bin/dbus-run-session -- /usr/local/bin/startplasma-wayland
 fi

@@ -1,0 +1,37 @@
+#!/bin/sh
+# If native Live graphics cannot establish a desktop, return to the same X server
+# compatibility route that works on framebuffer-only machines.
+set -eu
+[ -f /etc/quantumbsd-live ] || exit 0
+uid=$(id -u live)
+i=0
+until pgrep -x sddm >/dev/null || [ "$i" -ge 60 ]; do
+    sleep 1
+    i=$((i+1))
+done
+stable=0
+i=0
+while [ "$i" -lt 75 ]; do
+    if { [ -f /var/run/xdg/live/quantum-aero-ready ] || [ -f "/var/run/user/$uid/quantum-aero-ready" ]; } &&
+        pgrep -u live -x plasmashell >/dev/null; then
+        stable=$((stable+1))
+        if [ "$stable" -ge 3 ]; then
+            echo "Winztum native desktop and panel confirmed"
+            exit 0
+        fi
+    else
+        stable=0
+    fi
+    sleep 1
+    i=$((i+1))
+done
+[ -f /etc/quantumbsd-live ] || exit 0
+config=/usr/local/etc/sddm.conf.d/zz-quantum-graphics.conf
+cat >"$config" <<'EOF'
+[General]
+GreeterEnvironment=QT_QUICK_BACKEND=software,QSG_RENDER_LOOP=basic
+[Autologin]
+Session=/usr/local/share/xsessions/quantum-compat.desktop
+EOF
+echo "Native desktop did not confirm readiness; restarting in graphics compatibility mode"
+service sddm restart

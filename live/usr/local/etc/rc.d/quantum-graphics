@@ -46,11 +46,27 @@ EOF
         rm -f "$xconfig"
     fi
     if [ -f /etc/quantumbsd-live ]; then
-        # Use the tested X11/pixman entry even when a DRM device exists.
-        cat >>"$config" <<'EOF'
+        native=no
+        if [ "$drm" = yes ]; then
+            for render in /dev/dri/renderD*; do
+                if [ -c "$render" ]; then
+                    native=yes
+                    break
+                fi
+            done
+        fi
+        if [ "$native" = yes ]; then
+            cat >>"$config" <<'EOF'
+[Autologin]
+Session=/usr/local/share/wayland-sessions/quantum.desktop
+EOF
+            /usr/local/libexec/quantum-bsd/live-graphics-watchdog > /var/log/quantum-live-graphics.log 2>&1 </dev/null &
+        else
+            cat >>"$config" <<'EOF'
 [Autologin]
 Session=/usr/local/share/xsessions/quantum-compat.desktop
 EOF
+        fi
     fi
 }
 load_rc_config "$name"

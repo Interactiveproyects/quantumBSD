@@ -61,6 +61,7 @@ def log(message):
 
 def main(config, arguments):
     marker = Path(os.environ["XDG_RUNTIME_DIR"]) / "quantum-session-ready"
+    native_marker = marker.with_name("quantum-aero-ready")
     stopping = False
     child = None
 
@@ -109,17 +110,18 @@ def main(config, arguments):
             and list(Path("/dev/dri").glob("card*"))):
         log("starting native AeroShell")
         marker.unlink(missing_ok=True)
+        native_marker.unlink(missing_ok=True)
         try:
             child = subprocess.Popen([str(native)], process_group=0)
         except OSError as error:
             log(str(error))
         else:
-            deadline = time.monotonic() + 135
-            while not stopping and child.poll() is None and not marker.exists():
+            deadline = time.monotonic() + (45 if os.environ.get("QUANTUM_LIVE") == "1" else 135)
+            while not stopping and child.poll() is None and not native_marker.exists():
                 if time.monotonic() >= deadline:
                     break
                 time.sleep(.25)
-            if marker.exists() and child.poll() is None and not stopping:
+            if native_marker.exists() and child.poll() is None and not stopping:
                 log("desktop ready (native AeroShell)")
                 while not stopping and child.poll() is None:
                     time.sleep(.25)

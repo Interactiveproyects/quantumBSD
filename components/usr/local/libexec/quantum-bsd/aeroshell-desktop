@@ -1,8 +1,25 @@
 #!/bin/sh
-# Launch the upstream Plasma shell using its real shell plugin.
+# Launch the upstream Plasma shell and confirm that the actual desktop and panel exist.
 set -eu
 export QT_QPA_PLATFORM=wayland
 export QT_QPA_PLATFORMTHEME=kde
 export XDG_CURRENT_DESKTOP=KDE
 unset QT_WAYLAND_DISABLE_WINDOWDECORATION
-exec /usr/local/bin/plasmashell --no-respawn --shell-plugin io.gitgud.catpswin56.desktop
+marker="${XDG_RUNTIME_DIR:?}/quantum-aero-ready"
+rm -f "$marker"
+/usr/local/bin/plasmashell --no-respawn --shell-plugin io.gitgud.catpswin56.desktop &
+plasma=$!
+trap 'rm -f "$marker"; kill "$plasma" 2>/dev/null || :' EXIT
+trap 'exit 1' TERM INT HUP
+i=0
+while kill -0 "$plasma" 2>/dev/null && [ "$i" -lt 30 ]; do
+    result=$(/usr/local/bin/gdbus call --session --timeout 3 --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript 'print(desktops().length + ":" + panels().length)' 2>/dev/null || :)
+    if printf '%s\n' "$result" | grep -Eq "^\('[1-9][0-9]*:[1-9][0-9]*',\)$"; then
+        : > "$marker"
+        break
+    fi
+    i=$((i+1))
+    sleep 1
+done
+[ -f "$marker" ] || exit 1
+wait "$plasma"
