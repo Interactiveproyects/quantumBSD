@@ -6,7 +6,7 @@ mkdir -p "$config/autostart"
 if [ ! -e "$config/quantum-aeroshell-initialized" ]; then
     /usr/local/bin/kwriteconfig6 --file plasmarc --group Theme --key name Vista-Black
     /usr/local/bin/kwriteconfig6 --file kwinrc --group Plugins --key aeroglassblurEnabled true
-    /usr/local/bin/kwriteconfig6 --file kwinrc --group Plugins --key aeroglideEnabled true
+    /usr/local/bin/kwriteconfig6 --file kwinrc --group Plugins --key aeroglideEnabled false
     /usr/local/bin/kwriteconfig6 --file kwinrc --group Plugins --key aerosquashEnabled true
     /usr/local/bin/kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled false
     /usr/local/bin/kwriteconfig6 --file kwinrc --group Plugins --key smodsnapEnabled true
@@ -19,6 +19,7 @@ if [ ! -e "$config/quantum-aeroshell-initialized" ]; then
     /usr/local/bin/kwriteconfig6 --file kdeglobals --group General --key ColorScheme Aero
     touch "$config/quantum-aeroshell-initialized"
 fi
+/usr/local/bin/quantum-theme window-animations
 cat > "$config/autostart/org.kde.plasmashell.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application

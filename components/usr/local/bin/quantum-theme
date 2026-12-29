@@ -16,6 +16,7 @@ Uso:
   quantum-theme save-outputs NOMBRE=1920x1080@60   ídem, con una resolución a medida para ese monitor
                                    (para pantallas que no informan sus resoluciones, p. ej. por cable VGA)
 """
+import configparser
 import hashlib
 import json
 import re
@@ -385,15 +386,14 @@ def personalize_ini(s, decor):
     anim = anim if anim in OPEN_ANIMS else "zoom"
     mini = w.get("minimizeAnimation", "squeezimize")
     mini = mini if mini in ("zoom", "squeezimize", "none") else "squeezimize"
-    # abrir con un pequeño rebote; cerrar desvaneciéndose (más suave que encogerse)
-    bounce = lambda base: f"{round(base * k)}ms easeOutElastic" if k > 0.5 else ms(base)
+    # Symmetric scale transitions use the compositor rather than a window overlay.
     th = max(24, min(48, int(w.get("titleHeight", 34))))
     border = max(0, min(4, int(w.get("borderSize", 1))))
     out = [
-        "[animate]", f"open_animation = {anim}", f"close_animation = {'fade' if anim in ('zoom', 'fire') else anim}",
+        "[animate]", f"open_animation = {anim}", f"close_animation = {'fade' if anim == 'fire' else anim}",
         f"minimize_animation = {mini}",
         f"duration = {ms(180)}", f"squeezimize_duration = {ms(280)}", f"fade_duration = {ms(220)}",
-        f"zoom_duration = {bounce(340) if anim == 'zoom' else ms(180)}", f"fire_duration = {ms(500)}", f"spin_duration = {ms(250)}",
+        f"zoom_duration = {ms(380) if anim == 'zoom' else ms(180)}", f"fire_duration = {ms(500)}", f"spin_duration = {ms(250)}",
         "[grid]", f"duration = {ms(220)}",
         "[expo]", f"duration = {ms(280)}",
         "[vswitch]", f"duration = {ms(280)}",
@@ -854,8 +854,52 @@ def write_idle(s):
         subprocess.Popen(["hypridle", "-c", str(target)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
+def write_native_window_animation(s):
+    """Keep native Winztum window transitions in sync with Personalizar."""
+    kwrite = shutil.which("kwriteconfig6")
+    if not kwrite:
+        return
+    windows = s["windows"]
+    anim = windows.get("openAnimation", "zoom")
+    speed = windows.get("animations", "normal")
+    enabled = speed != "none" and anim != "none"
+    zoom = enabled and anim == "zoom"
+    fade = enabled and anim == "fade"
+    glide = enabled and anim not in ("zoom", "fade")
+
+    values = [("Plugins", effect + "Enabled", str(active).lower())
+              for effect, active in (("scale", zoom), ("fade", fade), ("aeroglide", glide))]
+    if zoom:
+        values += [("Effect-scale", "Duration", str(round(380 * ANIM_SPEED.get(speed, 1.0)))),
+                   ("Effect-scale", "InScale", "0.333333"),
+                   ("Effect-scale", "OutScale", "0.333333")]
+
+    config = configparser.ConfigParser(interpolation=None, strict=False)
+    config.optionxform = str
+    try:
+        config.read(CONFIG / "kwinrc")
+    except (OSError, configparser.Error):
+        config.clear()
+    changed = False
+    try:
+        for group, key, value in values:
+            if config.get(group, key, fallback="") == value:
+                continue
+            subprocess.run([kwrite, "--file", "kwinrc", "--group", group, "--key", key, value],
+                           check=True, timeout=5)
+            changed = True
+        if changed and os.environ.get("XDG_CURRENT_DESKTOP", "").lower() == "kde" and shutil.which("gdbus"):
+            subprocess.run(["gdbus", "call", "--session", "--timeout", "3",
+                            "--dest", "org.kde.KWin", "--object-path", "/KWin",
+                            "--method", "org.kde.KWin.reconfigure"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False, timeout=5)
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"quantum-theme: no se pudo aplicar la animación de KWin ({error})", file=sys.stderr)
+
+
 def apply(s):
     write_idle(s)
+    write_native_window_animation(s)
     mode, c, dynamic = palette(s)
     write_state(mode, c, s, dynamic)
     write_login(s)
@@ -871,6 +915,8 @@ def main(argv):
     s = load_settings()
     if cmd == "apply":
         apply(s)
+    elif cmd == "window-animations":
+        write_native_window_animation(s)
     elif cmd == "set" and len(argv) == 4:
         set_key(s, argv[2], parse_value(argv[3]))
         save_settings(s)
