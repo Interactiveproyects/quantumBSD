@@ -125,6 +125,7 @@
         daily.append(item);
       });
       const badge=widgets.querySelector('.atmosphere b');
+      for (const label of widgets.querySelectorAll('.q-weather b')) label.textContent=temperature(24);
       if (badge) badge.textContent=temperature(24)+'　☀';
     }
     paint();
@@ -162,6 +163,7 @@
       b.append(image,dots.children[i].ariaLabel);
     });
   }
+  const desktopFiles=[];
   function files(body) {
     function browse(folder) {
       body.replaceChildren();
@@ -171,7 +173,7 @@
       path.append('Inicio'+(folder==='Inicio'?'':'  /  '+folder));
       const places=document.createElement('div');
       places.className='places';
-      for (const name of ['Inicio','Imágenes','Documentos']) {
+      for (const name of ['Inicio','Imágenes','Documentos','Escritorio']) {
         const b=button(places,name,()=>browse(name));
         b.append(name);
         b.setAttribute('aria-pressed',String(name===folder));
@@ -192,9 +194,36 @@
         button(path,'Volver a Imágenes',()=>browse('Imágenes')).append('‹ Imágenes');
         path.append(dots.children[i].ariaLabel+'.jpg');
       });
+      if (folder==='Escritorio') {
+        const row=grid(view);
+        for (const id of ['center','files','notes']) shortcut(row,id);
+        for (const entry of desktopFiles) {
+          button(row,entry.name,()=>entry.folder?browse(entry.name):editDocument(entry),entry.folder?'files':'notes').append(entry.name);
+        }
+        return;
+      }
+      if (folder.startsWith('Nueva carpeta')) {
+        button(view,'Volver al Escritorio',()=>browse('Escritorio')).append('‹ Escritorio');
+        view.append('Carpeta vacía');
+        return;
+      }
       if (folder!=='Imágenes') button(grid(view),'Abrir texto.txt',()=>openApp('notes'),'notes').append('texto.txt');
     }
+    body.browse=browse;
     browse('Imágenes');
+  }
+  function editDocument(entry) {
+    openApp('notes');
+    const body=windows.get('notes').lastChild;
+    body.firstChild.firstChild.textContent='✎　'+entry.name+' ';
+    const pad=body.lastChild;
+    pad.value=entry.text;
+    pad.oninput=()=>{
+      entry.text=pad.value;
+      body.querySelector('output').textContent=entry.text.length+' caracteres';
+    };
+    pad.oninput();
+    body.dataset.document=entry.name;
   }
   function notes(body) {
     body.innerHTML='<div class="note-tools">✎　texto.txt <output></output></div><textarea aria-label="Nota temporal" placeholder="Escribí algo para no olvidarlo…"></textarea>';
@@ -267,6 +296,16 @@
         wallpaper();
       } else if (name==='Estilos') styles();
       else if (name==='Fondo y colores') wallpaper();
+      else if (name==='Pantalla') {
+        page.append('Vista de la demo');
+        button(grid(page),'Cambiar tamaño',()=>enlarge(!expanded.open)).append('Ampliar o volver al equipo');
+      } else if (name==='Barra y dock') {
+        for (const label of ['Normal','Compacta']) {
+          const b=button(page,label,()=>{desk.classList.toggle('compact-bar',label==='Compacta');select(name);});
+          b.append(label);
+          b.setAttribute('aria-pressed',String(desk.classList.contains('compact-bar')===(label==='Compacta')));
+        }
+      }
       else {
         page.append('Animación de apertura y cierre');
         const row=grid(page);
@@ -279,7 +318,7 @@
       }
       page.scrollTop=0;
     }
-    for (const name of ['Inicio','Estilos','Fondo y colores','Ventanas']) button(nav,name,()=>select(name)).append(name);
+    for (const name of ['Inicio','Estilos','Fondo y colores','Ventanas','Barra y dock','Pantalla']) button(nav,name,()=>select(name)).append(name);
     select('Inicio');
   }
   function menu(show) {
@@ -396,6 +435,10 @@
     }
     focusWindow(win);
     if (id==='audio') syncProgress();
+    if (id==='notes' && win.lastChild.dataset.document) {
+      delete win.lastChild.dataset.document;
+      notes(win.lastChild);
+    }
     if (id==='settings' && win.dataset.theme!==String(current)) {
       win.dataset.theme=String(current);
       win.querySelector('.places button').click();
@@ -518,8 +561,7 @@
     const playing = !lotus.paused;
     player.textContent = playing?'Ⅱ   Lotus waters':'▷   Música';
     for (const b of desk.querySelectorAll('.track')) b.textContent = playing?'Ⅱ':'▶';
-    const song = widgets.querySelector('.song-name');
-    if (song) song.textContent = playing?'Lotus waters':'En pausa';
+    for (const song of widgets.querySelectorAll('.song-name')) song.textContent = playing?'Lotus waters':'En pausa';
   }
   for (const event of ['play','pause']) lotus.addEventListener(event,syncTrack);
   function tick() {
@@ -580,6 +622,31 @@
   }
   const shells = [winztum,materium,serpantium,caelestial,lunarium];
   const papers = new Map();
+  const editor=desktopEditor({
+    desk,widgets,button,openApp,windows,togglePanel,tick,syncTrack,
+    temperature:()=>fahrenheit?'75°':'24°',
+    hideWindows(){
+      menu(false);
+      panel.hidden=true;
+      for (const win of windows.values()) if(!win.hidden && !win.inert) minimize(win);
+    },
+    showFiles(mode) {
+      if (mode!=='Escritorio') {
+        const folder=mode==='new-folder';
+        const number=desktopFiles.filter(entry=>entry.folder===folder).length+1;
+        const name=folder?'Nueva carpeta '+number:'Documento '+number+'.txt';
+        const entry={name,folder,text:''};
+        desktopFiles.push(entry);
+        if (!folder) return editDocument(entry);
+      }
+      openApp('files');
+      windows.get('files').lastChild.browse('Escritorio');
+    },
+    showSettings(page) {
+      openApp('settings');
+      windows.get('settings').querySelector('.places button[title="'+page+'"]').click();
+    }
+  });
   function renderShell() {
     menu(false);
     panel.hidden=true;
@@ -590,6 +657,7 @@
     launcher.firstChild.textContent=dots.children[current].ariaLabel+' · Aplicaciones';
     for (const id of ['center','files','notes']) shortcut(widgets,id).className='shortcut';
     shells[current]();
+    editor.restore();
     tick();
     syncTrack();
     desk.setAttribute('aria-label','Demo de '+dots.children[current].ariaLabel);
@@ -629,6 +697,7 @@
   zoom.onclick = ()=>enlarge(!expanded.open);
   expanded.oncancel = event=>{event.preventDefault();enlarge(false);};
   function exit() {
+    editor.dismiss();
     if (expanded.open) enlarge(false);
     menu(false);
     clearInterval(clockTimer);

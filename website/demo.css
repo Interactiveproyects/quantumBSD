@@ -383,3 +383,64 @@ body:has(#expanded[open]){overflow:hidden}
 @container (max-width:310px){
  #desk .center-tabs:before{content:"";background-size:2.5em;background-position:center}
 }
+
+/* Desktop context menu and widget picker */
+#desk .desktop-context,#desk .widget-picker{
+ position:absolute;z-index:20;color:#f7f6ff;background:#141420ed;
+ -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+ border:1px solid #ffffff24;border-radius:12px;box-shadow:0 6px 24px #0006;
+ max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ font:clamp(11px,1.6cqw,14px)/1.25 system-ui;text-align:left
+}
+#desk .desktop-context{padding:4px;width:min(94%,21em)}
+#desk .desktop-context button{width:100%;padding:.47em .45em;gap:.55em;text-align:left}
+#desk .desktop-context button span{flex:1}
+#desk .desktop-context i{width:1.25em;text-align:center;font-style:normal;color:var(--accent)}
+#desk .desktop-context button:focus-visible{outline:1px solid var(--accent);outline-offset:-1px}
+#desk .desktop-context button:hover{background:#ffffff1a}
+#desk .desktop-context button[title="Quitar widget"]{color:#ffb0b4}
+.desktop-context hr{border:0;border-top:1px solid #ffffff1a;margin:3px 6px}
+#desk .widget-picker{inset:1% 1% 1% auto;display:flex;flex-direction:column;gap:.55em;padding:.85em;width:min(90%,24em);box-shadow:0 0 0 100vmax #09091975}
+#desk .widget-picker strong{font-size:1.2em}
+#desk .widget-picker small{color:var(--accent)}
+#desk .widget-picker input{flex:none;border-radius:20px;border:1px solid var(--accent);padding:.5em 1em;min-width:0}
+#desk .widget-picker>button{background:var(--accent);color:#131526;padding:.4em 1.15em;border-radius:24px;align-self:end}
+.widget-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45em;min-height:0;overflow:auto;scrollbar-width:thin}
+#desk .widget-list button{flex-direction:column;position:relative;background:#ffffff0c;min-height:6.4em;padding:.5em;border:1px solid #ffffff10;border-radius:12px;font-size:.92em}
+#desk .widget-list button:hover{background:#ffffff1c;border-color:var(--accent)}
+.widget-list button span{color:#c1adff;font-size:2.15em}
+.widget-list button:nth-child(3) span{color:#81e5ff}
+.widget-list button:nth-child(4) span{color:#ffde85}
+.widget-list button:nth-child(5) span{color:#74efcb}
+.widget-list button b{position:absolute;right:.3em;top:.35em}
+#desk .shell-widgets{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#desk [data-movable]{touch-action:none;cursor:grab}
+#desk [data-movable].moving{cursor:grabbing;outline:1px solid var(--accent);opacity:.9}
+#desk .editing [data-movable]{outline:1px dashed #ffffff75}
+#desk .shell-widgets .q-widget:not(.aero-clock){position:absolute;display:flex;align-items:center;justify-content:center;gap:.3em;flex-direction:column;width:26%;padding:.85em;border-radius:1.2em;color:white;font-size:clamp(8px,1.3cqw,15px);text-align:left}
+#desk .q-widget:not(.q-clock,.aero-clock){background:#161621af;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px #ffffff35,0 3px 15px #0002}
+#desk .q-widget.q-clock{padding:.3em;width:31%;font-size:1.5cqw;text-align:center}
+#desk .q-clock b{font-weight:300;font-size:5.3cqw;line-height:1}
+#desk .q-clock small{font-size:clamp(7px,1.16cqw,13px)}
+#desk .shell-widgets .q-widget:is(.q-weather,.q-music){flex-direction:row;gap:.8em}
+.q-weather span,.q-weather b,.q-music .track{font-size:1.9em;color:var(--accent)}
+#desk .shell-widgets .q-widget.q-notes{align-items:stretch;height:36%;min-height:49px}
+#desk .q-notes textarea{font:inherit;resize:none;background:transparent;padding:0;min-height:0;flex:1;touch-action:pan-y;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+#desk .q-notes textarea::placeholder{color:#fffc}
+#desk .shell-widgets .q-widget.q-sysmon{align-items:stretch}
+.q-sysmon span{display:flex;justify-content:space-between}
+.q-sysmon i{height:.24em;border-radius:1em;background:linear-gradient(to right,var(--accent) var(--level),#fff2 var(--level))}
+#desk .shell-widgets[data-size=large] .shortcut{scale:1.18;margin-bottom:1.7cqw}
+#desk .shell-widgets[data-size=small] .shortcut{scale:.8}
+#desk.compact-bar{--bar:clamp(21px,4.6cqw,32px)}
+@container desktop (max-width:510px){
+ #desk .widget-picker{display:grid;width:78%;grid-template-columns:1fr auto;grid-template-rows:auto auto 1fr;padding:.5em}
+ #desk .widget-picker small{display:none}
+ #desk .widget-picker>button{grid-column:2;grid-row:1}
+ #desk .widget-picker input,#desk .widget-list{grid-column:1/-1}
+ #desk .widget-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #desk .widget-list button{min-height:4.8em;font-size:.86em;gap:.2em;padding:.2em}
+ #desk .widget-list button span{font-size:1.6em}
+ #desk .desktop-context button{padding:.33em}
+ #desk .shell-widgets .q-widget:not(.aero-clock){width:31%;padding:.6em}
+}
