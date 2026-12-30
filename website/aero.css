@@ -129,13 +129,16 @@ figcaption{padding:14px 4px 0}
   .landscape-track,.bubble-track{position:absolute;inset:0;overflow:clip;pointer-events:none}
   .landscape-track{z-index:-1}
   .bubble-track{z-index:30}
-  .bubbles{position:absolute;bottom:auto;height:100vh;height:100lvh}
-  .section::before,.facts::before,.footer .wrap::before{position:absolute;inset:-36px;transform:none}
-  .sky{
-    position:absolute;bottom:auto;z-index:0;will-change:transform;
-    height:calc(100vh + env(safe-area-inset-bottom,0px) + 2px);
-    height:calc(100lvh + env(safe-area-inset-bottom,0px) + 2px);
-  }
+  /* The browser pins these anchors during momentum scrolling. The tracks
+     clip excess height without creating a second scrolling surface. */
+  .scene-anchor{position:sticky;top:0;height:0}
+  .sky,.bubbles{position:absolute;bottom:auto;height:100vh;height:100lvh}
+  .sky{z-index:0}
+  .section::before,.facts::before,.footer .wrap::before{content:none}
+  .section,.facts,.footer .wrap{
+    background:var(--glass);
+    -webkit-backdrop-filter:blur(30px) saturate(130%);
+    backdrop-filter:blur(30px) saturate(130%)}
   main,.footer{padding:0}
   .wrap{width:94%}
   .site-header{left:50%;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));overflow:visible;transform:translateX(-50%);width:min(94%,430px)}
