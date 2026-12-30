@@ -28,12 +28,15 @@ h3{font-size:21px}
 main,.footer{padding-left:68px}
 .site-header{position:fixed;left:19px;top:50%;transform:translateY(-50%);z-index:20;max-height:95dvh;overflow:auto;border-radius:35px}
 :root{--glass:linear-gradient(120deg,#ffffff94,#d9f7ff69)}
-.site-header,.selector,.section,.facts,.footer .wrap,.nav-links{
+/* Separate glass layers keep the expanded menu outside the bar's backdrop root. */
+.site-header::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit}
+.site-header::before,.selector,.section,.facts,.footer .wrap,.nav-links{
  border:1px solid #fffc;box-shadow:inset 0 1px 2px white,0 8px 28px #003f7433}
-.site-header,.selector,.nav-links{
- background:var(--glass);
- -webkit-backdrop-filter:blur(36px) saturate(140%);
- backdrop-filter:blur(36px) saturate(140%)}
+.site-header::before,.selector,.nav-links{
+ background:linear-gradient(140deg,#efffffaa,#a9e5f578);
+ -webkit-backdrop-filter:blur(24px) saturate(145%);
+ backdrop-filter:blur(24px) saturate(145%)}
 /* Keep the scenery aligned with the viewport through each frosted panel. */
 .section,.facts,.footer .wrap{
  position:relative;isolation:isolate;clip-path:inset(0 round 28px)}
@@ -42,7 +45,7 @@ main,.footer{padding-left:68px}
  background:var(--glass),var(--scene);
  filter:blur(36px) saturate(130%);transform:scale(1.25)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
- .site-header,.nav-links{background:#d3f2fff2}
+ .site-header::before,.nav-links{background:#d3f2fff2}
 }
 .nav,.nav-links{display:flex;flex-direction:column;align-items:center;gap:6px}
 .nav{padding:10px 7px;width:86px}
@@ -91,14 +94,16 @@ figcaption{padding:14px 4px 0}
 .credit{max-width:520px;margin:30px auto 0;border-radius:20px}
 .footer .wrap{text-align:center;padding:20px;font-size:14px}
 .footer a{margin:0 8px}
-/* Extend the blurred surface beyond the rim so the edges stay solid. */
-.nav::before,.nav-links::before{
- content:"";position:absolute;inset:-56px;pointer-events:none;z-index:-1;
- background:var(--glass),var(--scene);background-size:cover,100vw 100dvh;
- background-position:center,left center;filter:blur(22px) saturate(125%);
- clip-path:inset(56px round 34px)}
 @media(min-width:781px){
- .nav-links::before{display:none}
+ /* Let the scrolling panel edges pass under the rail while keeping text clear. */
+ main.wrap{--overlap:max(106px,calc(50vw - 520px))}
+ .section,.facts{
+   margin-left:calc(-1 * var(--overlap));
+   padding-left:calc(var(--overlap) + clamp(24px,4vw,54px))}
+ .facts{padding-left:calc(var(--overlap) + 22px)}
+ @media(min-width:1300px){
+   .section,.facts{margin-right:calc(600px - 50vw);padding-right:calc(50vw - 546px)}
+ }
  .site-header{overflow:visible}
  .nav{max-height:95dvh;overflow:auto}
  .nav-links{border:none;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}}
@@ -111,13 +116,9 @@ figcaption{padding:14px 4px 0}
   .nav{width:100%;flex-direction:row;padding:4px 10px;justify-content:space-between}
   .menu{display:grid;order:4;font-size:14px}
   #music{border:none}
-  .nav::before,.nav-links::before{
-    inset:-56px;clip-path:inset(56px round 34px);
-    background-position:center,center 85%}
-  .nav-links::before{background-position:center,center 65%;clip-path:inset(56px round 24px)}
   .section,.facts,.footer .wrap{clip-path:inset(0 round 20px)}
-  .nav-links{position:absolute;bottom:calc(100% + 9px);left:0;width:100%;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;padding:12px;border-radius:24px;isolation:isolate;max-height:60dvh;overflow:clip}
-  @media(max-height:270px){.nav-links{overflow-y:auto;overflow-x:hidden}.nav-links::before{inset:0;clip-path:none}}
+  .nav-links{position:absolute;bottom:calc(100% + 9px);left:0;width:100%;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;padding:12px;border-radius:24px;max-height:60dvh;overflow:clip}
+  @media(max-height:270px){.nav-links{overflow-y:auto;overflow-x:hidden}}
   .menu[aria-expanded=false]+nav{display:none}
   .hero{min-height:100svh;padding:34px 0 120px;justify-content:center}
   :root{--scene-x:45%}
