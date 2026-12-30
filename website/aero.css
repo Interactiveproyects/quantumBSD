@@ -121,13 +121,13 @@ figcaption{padding:14px 4px 0}
 @media(max-width:780px){
   :root{
     scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom));
-    background:#6caaa0 var(--lake) var(--scene-x,50%) bottom / 100% 100vh no-repeat;
+    background:var(--lake) var(--scene-x,50%) bottom / 100% 100vh repeat-y;
     background-size:100% 100lvh;
   }
-  body{background:transparent;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
-  /* Cover the lower edge while Safari expands or collapses its toolbar. */
+  body{position:relative;isolation:isolate;background:transparent;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  .landscape-track{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
   .sky{
-    bottom:auto;
+    position:absolute;bottom:auto;z-index:0;will-change:transform;
     height:calc(100vh + env(safe-area-inset-bottom,0px) + 2px);
     height:calc(100lvh + env(safe-area-inset-bottom,0px) + 2px);
   }

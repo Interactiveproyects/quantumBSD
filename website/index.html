@@ -52,8 +52,10 @@
 <link rel="icon" type="image/png" href="assets/quantum.png">
 </head>
 <body>
-<div class="sky" aria-hidden="true">
+<div class="landscape-track" aria-hidden="true">
+<div class="sky">
   <video muted loop playsinline webkit-playsinline disablepictureinpicture tabindex="-1" hidden></video>
+</div>
 </div>
 <div class="bubbles" aria-hidden="true"></div>
 <audio id="lotus" autoplay loop preload="auto" src="assets/lotus.mp3"></audio>
@@ -396,6 +398,21 @@ window.addEventListener('pageshow', event => {
 </script>
 <script>
 const landscape = document.querySelector('.sky video');
+// Safari can clip fixed layers above its bottom toolbar. Move a page layer instead.
+const mobileViewport = matchMedia('(max-width: 780px)');
+function alignLandscape() {
+  landscape.parentElement.style.transform = mobileViewport.matches
+    ? `translate3d(0, ${window.scrollY}px, 0)`
+    : '';
+}
+function trackLandscape() {
+  window.removeEventListener('scroll', alignLandscape);
+  if (mobileViewport.matches) window.addEventListener('scroll', alignLandscape, {passive:true});
+  alignLandscape();
+}
+mobileViewport.addEventListener('change', trackLandscape);
+window.addEventListener('pageshow', alignLandscape);
+trackLandscape();
 const portrait = matchMedia('(max-aspect-ratio: 4/5)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 landscape.muted = true;
