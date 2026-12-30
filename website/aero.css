@@ -113,8 +113,10 @@ figcaption{padding:14px 4px 0}
  .nav{max-height:95dvh;overflow:auto}
  .nav-links{border:none;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(max-width:780px){
-  :root{scroll-padding-bottom:100px}
-  body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  :root{scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+  body{background:transparent;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  /* Cover the lower edge while Safari expands or collapses its toolbar. */
+  .sky{bottom:-1px;min-height:100lvh}
   main,.footer{padding:0}
   .wrap{width:94%}
   .site-header{left:50%;top:auto;bottom:calc(9px + env(safe-area-inset-bottom));overflow:visible;transform:translateX(-50%);width:min(94%,430px)}
