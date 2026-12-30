@@ -54,16 +54,66 @@
 a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}a:focus-visible,button:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}img{max-width:100%;height:auto;display:block}h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.15;letter-spacing:-.035em}h1{font-size:clamp(3rem,7vw,5.5rem)}h2{font-size:clamp(2rem,4vw,3rem)}h3{font-size:1.18rem}.wrap{max-width:1180px;margin:auto;padding:0 24px}.site-header{border-bottom:1px solid var(--border);background:#090b14}.nav{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}.brand{font-weight:750;color:var(--text);font-size:1.2rem;letter-spacing:-.04em}.brand span{color:#eb474f}.nav-links{display:flex;gap:24px;align-items:center;flex-wrap:wrap}.nav-links a{color:var(--muted);font-size:.9rem}.hero{display:grid;grid-template-columns:1fr 1.08fr;align-items:center;gap:48px;padding:78px 0 64px}.version{color:var(--accent);font-weight:650;font-size:.9rem;margin-bottom:14px;letter-spacing:.08em;text-transform:uppercase}.lead{font-size:1.23rem;color:var(--muted);margin:22px 0 28px;max-width:36rem}.actions{display:flex;gap:12px;flex-wrap:wrap}.button{display:inline-flex;align-items:center;justify-content:center;padding:12px 20px;border-radius:10px;font-weight:700;line-height:1.4;background:var(--accent);color:#141021}.button:hover{text-decoration:none;background:#dacfff}.secondary{background:transparent;border:1px solid var(--border);color:var(--text)}.secondary:hover{background:var(--panel)}.small{font-size:.87rem;color:var(--muted);margin-top:14px}.hero-image{border:1px solid var(--border);border-radius:18px;overflow:hidden;background:#101322}.hero-image img{width:100%}.caption{font-size:.84rem;color:var(--muted);padding:10px 14px;border-top:1px solid var(--border)}.facts{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin:0 0 50px}.facts div{padding:20px 22px;background:var(--panel)}.facts div+div{border-left:1px solid var(--border)}.facts strong{display:block;font-size:1.06rem}.facts span{color:var(--muted);font-size:.9rem}.section{padding:52px 0;border-top:1px solid var(--border)}.section-intro{margin:16px 0 28px;color:var(--muted);max-width:760px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:22px}.card p{color:var(--muted);margin-top:10px;font-size:.95rem}.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}.gallery figure{margin:0;background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden}.gallery img{aspect-ratio:16/10;width:100%;object-fit:cover}.gallery figcaption{padding:12px 16px;color:var(--muted);font-size:.9rem}.gallery strong{color:var(--text)}.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}.plain-list{padding-left:20px;color:var(--muted)}.plain-list li{margin:8px 0}.faq{display:grid;gap:18px}.faq article{padding:20px 0;border-bottom:1px solid var(--border)}.faq p{margin-top:8px;color:var(--muted)}.download{padding:32px;border:1px solid var(--border);border-radius:16px;background:var(--panel);display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}.credit{margin:32px auto 0;max-width:620px}.footer{border-top:1px solid var(--border);padding:24px 0;color:var(--muted);font-size:.88rem}.footer a{margin-right:18px}
 @media(max-width:780px){.hero,.two{grid-template-columns:1fr;gap:24px}.hero{padding:44px 0}.grid,.facts{grid-template-columns:1fr}.facts div+div{border-left:0;border-top:1px solid var(--border)}.gallery{grid-template-columns:1fr}.nav-links{gap:14px}.wrap{padding:0 18px}.section{padding:38px 0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.credit{width:100%}
+.menu{display:none}
+.hero-image{box-shadow:0 12px 56px #7854ef24}
+.clips figure{margin:0;min-width:0}
+.clips video{display:block;width:100%;aspect-ratio:16/10;background:#05050b;border:1px solid var(--border);border-radius:16px}
+.clips figcaption{padding-top:10px;color:var(--muted)}
+.clips strong{display:block;color:var(--text)}
+@media(max-width:780px){
+  .nav{min-height:60px;gap:0}
+  .menu{display:block;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:12px;font:inherit;padding:8px 14px}
+  .menu[aria-expanded=false]+nav{display:none}
+  .nav-links{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:10px 0}
+  .nav-links a{padding:10px}
+  .hero{padding:32px 0;gap:20px}
+  .hero>*{min-width:0}
+  h1{font-size:clamp(2rem,12vw,4rem)}
+  .lead{font-size:1.05rem;margin:12px 0 20px}
+  .actions{display:grid;gap:8px}
+  .button{min-height:48px}
+  .facts div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:12px;gap:4px}
+  .gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}
+  .gallery figure{flex:0 0 90%;scroll-snap-align:start}
+  .download{padding:18px}
+  .download .button{width:100%}
+  .wrap{overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:no-preference){
+  .hero-image{animation:arrive .65s ease-out}
+  .button,.card{transition:transform .2s,border-color .2s}
+  .button:active{transform:scale(.97)}
+  @media(hover:hover){.card:hover,.button:hover{transform:translateY(-3px);border-color:var(--accent)}}
+  @supports(animation-timeline:view()){
+    .clips figure,.card{animation:arrive linear both;animation-timeline:view();animation-range:entry 0% entry 35%}
+  }
+}
+@keyframes arrive{from{opacity:.35;transform:translateY(16px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<header class="site-header"><div class="wrap nav"><a class="brand" href="/">quantum<span>BSD</span></a><nav class="nav-links" aria-label="Navegación principal"><a href="#que-es">Qué es</a><a href="#escritorios">Escritorios</a><a href="#requisitos">Requisitos</a><a href="#descarga">Descargas</a><a href="https://github.com/Interactiveproyects/quantumBSD">GitHub</a></nav></div></header>
+<header class="site-header"><div class="wrap nav"><a class="brand" href="/">quantum<span>BSD</span></a><nav id="navigation" class="nav-links" aria-label="Navegación principal"><a href="#que-es">Qué es</a><a href="#videos">Videos</a><a href="#escritorios">Escritorios</a><a href="#requisitos">Requisitos</a><a href="#descarga">Descargas</a><a href="https://github.com/Interactiveproyects/quantumBSD">GitHub</a></nav></div></header>
 <main class="wrap">
 <section class="hero" aria-labelledby="titulo">
 <div><p class="version">2.9 Pulsar · Release Candidate</p><h1 id="titulo">QuantumBSD</h1><p class="lead">Un sistema operativo de escritorio de código abierto basado en FreeBSD, diseñado para computadoras de 64 bits.</p><div class="actions"><a class="button" href="https://downloads.sourceforge.net/project/quantumbsd/quantumBSD/QuantumBSD-2.9-Pulsar-amd64-RC.iso">Descargar QuantumBSD 2.9</a><a class="button secondary" href="#que-es">Conocer el sistema</a></div><p class="small">ISO para amd64 · 4,8 GiB · Gratuito</p></div>
 <div class="hero-image"><img src="assets/winztum-live.jpg" width="1280" height="800" alt="Escritorio real de QuantumBSD en modo Live, con Centro Quantum y barra Winztum compatible" fetchpriority="high"><div class="caption">Captura de QuantumBSD Live con la interfaz gráfica compatible.</div></div>
 </section>
 <div class="facts"><div><strong>FreeBSD 15.1</strong><span>Base del sistema</span></div><div><strong>amd64 / x86-64</strong><span>Arquitectura de PC</span></div><div><strong>Live e instalador</strong><span>Probá el sistema desde un USB</span></div></div>
+<section class="section" id="videos">
+<h2>QuantumBSD en movimiento</h2>
+<p class="section-intro">Dos vistas previas sin sonido. Tocá reproducir para cargar cada video.</p>
+<div class="two clips">
+<figure>
+<video controls playsinline preload="none" aria-label="Animación de ventanas" poster="assets/ventanas.jpg" src="assets/ventanas.mp4"></video>
+<figcaption><strong>Abrir y cerrar ventanas</strong>El Centro Quantum se expande al abrirse y se contrae al cerrar.</figcaption>
+</figure>
+<figure>
+<video controls playsinline preload="none" aria-label="Bienvenida al primer inicio" poster="assets/bienvenida.jpg" src="assets/bienvenida.mp4"></video>
+<figcaption><strong>Primer inicio</strong>Los primeros 35 segundos de la bienvenida después de instalar QuantumBSD.</figcaption>
+</figure>
+</div>
+</section>
 <section id="que-es" class="section"><h2>¿Qué es QuantumBSD?</h2><p class="section-intro">QuantumBSD es una distribución de escritorio basada en FreeBSD. Combina la base del sistema BSD con una experiencia gráfica propia, herramientas de configuración e instalación y diferentes formas de personalizar el escritorio. El proyecto se desarrolla en colaboración entre Telmo e Interactive Proyects.</p><div class="grid">
 <article class="card"><h3>Escritorio personalizable</h3><p>Menús, paneles, widgets, transparencias, efectos de desenfoque y animaciones de apertura y cierre de ventanas. Elegí una interfaz desde Personalizar.</p></article>
 <article class="card"><h3>Centro Quantum y aplicaciones</h3><p>Herramientas para configurar el sistema, buscar aplicaciones, gestionar conexiones, consultar información del equipo y acceder a Quantum Store.</p></article>
@@ -90,5 +140,25 @@ a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}a:foc
 <section id="descarga" class="section"><div class="download"><div><p class="version">QuantumBSD 2.9 Pulsar RC</p><h2>Probá QuantumBSD</h2><p class="small">Imagen oficial amd64 para USB e instalación.</p><p class="small"><a href="https://sourceforge.net/projects/quantumbsd/files/quantumBSD/">Ver archivos y sumas de verificación</a></p></div><a class="button" href="https://downloads.sourceforge.net/project/quantumbsd/quantumBSD/QuantumBSD-2.9-Pulsar-amd64-RC.iso">Descargar ISO</a></div><img class="credit" src="quantumbsd-preview.png" width="1920" height="1080" loading="lazy" alt="QuantumBSD, colaboración de Telmo e Interactive Proyects"></section>
 </main>
 <footer class="footer"><div class="wrap"><p>QuantumBSD · Telmo e Interactive Proyects · Proyecto basado en FreeBSD.</p><p><a href="https://github.com/Interactiveproyects/quantumBSD">Código fuente</a><a href="https://sourceforge.net/projects/quantumbsd/">SourceForge</a><a href="https://github.com/Interactiveproyects/quantumbsd-updates">Actualizaciones</a></p></div></footer>
+<script>
+const navigation = document.querySelector('#navigation');
+const menu = document.createElement('button');
+menu.className = 'menu';
+menu.setAttribute('aria-controls', navigation.id);
+function showMenu(open) {
+  menu.setAttribute('aria-expanded', String(open));
+  menu.textContent = open ? 'Cerrar ×' : 'Menú ☰';
+}
+showMenu(false);
+navigation.before(menu);
+menu.onclick = () => showMenu(menu.getAttribute('aria-expanded') !== 'true');
+navigation.onclick = () => showMenu(false);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+    showMenu(false);
+    menu.focus();
+  }
+});
+</script>
 </body>
 </html>
