@@ -520,32 +520,75 @@ for (const keys of keyRows) {
   keyboard.append(row);
 }
 const lid = equipment.querySelector('.lid');
+const closedLid = 'rotateX(-102deg)';
+const openLid = 'rotateX(0deg)';
+let selectedModel = equipment.dataset.model;
 let hingeAnimation;
-function animateHinge(model) {
-  const entering = model === 'laptop';
-  if (!entering && hingeAnimation?.playState !== 'running') return;
-  const start = entering ? 'rotateX(-102deg)' : getComputedStyle(lid).transform;
-  hingeAnimation?.cancel();
-  if (reducedMotion.matches || !lid.animate) return;
+let closing = false;
+
+function stopHinge() {
+  if (hingeAnimation) {
+    hingeAnimation.onfinish = null;
+    hingeAnimation.cancel();
+  }
+  closing = false;
+}
+
+function openLaptop(start, delay) {
   hingeAnimation = lid.animate(
-    [{transform: start}, {transform: 'rotateX(0deg)'}],
-    {
-      delay: entering ? 350 : 0,
-      duration: entering ? 950 : 450,
-      easing: 'cubic-bezier(.32,0,.15,1)',
-      fill: 'backwards'
-    }
+    [{transform: start}, {transform: openLid}],
+    {delay, duration: 950, easing: 'cubic-bezier(.32,0,.15,1)', fill: 'backwards'}
   );
 }
-reducedMotion.addEventListener('change', () => hingeAnimation?.cancel());
+
+function closeLaptop() {
+  // Keep the laptop assembled until the lid meets the keyboard.
+  const start = getComputedStyle(lid).transform;
+  stopHinge();
+  closing = true;
+  hingeAnimation = lid.animate([
+    {transform: start, easing: 'cubic-bezier(.45,0,.28,1)'},
+    {transform: closedLid, offset: .82},
+    {transform: closedLid}
+  ], {duration: 780, fill: 'forwards'});
+  hingeAnimation.onfinish = () => {
+    stopHinge();
+    equipment.dataset.model = selectedModel;
+    // Raise the new display from the base without reopening the laptop.
+    hingeAnimation = lid.animate([
+      {transform: 'scaleY(.02)', opacity: 0},
+      {transform: 'scaleY(1)', opacity: 1}
+    ], {duration: 680, easing: 'cubic-bezier(.22,.72,.18,1)'});
+  };
+}
+
+reducedMotion.addEventListener('change', () => {
+  stopHinge();
+  equipment.dataset.model = selectedModel;
+});
+
 function chooseModel(index) {
   const selected = choices[(index + choices.length) % choices.length];
-  if (equipment.dataset.model === selected.dataset.model) return;
-  equipment.dataset.model = selected.dataset.model;
-  animateHinge(selected.dataset.model);
+  if (selectedModel === selected.dataset.model) return;
+  selectedModel = selected.dataset.model;
   for (const button of choices) {
     button.setAttribute('aria-pressed', String(button === selected));
   }
+
+  if (reducedMotion.matches || !lid.animate) {
+    equipment.dataset.model = selectedModel;
+    return;
+  }
+  const laptop = equipment.dataset.model === 'laptop';
+  if (laptop && (selectedModel === 'pc' || selectedModel === 'mini')) {
+    // A second selection changes the destination without restarting the close.
+    if (!closing) closeLaptop();
+    return;
+  }
+  const start = closing ? getComputedStyle(lid).transform : closedLid;
+  stopHinge();
+  equipment.dataset.model = selectedModel;
+  if (selectedModel === 'laptop') openLaptop(start, laptop ? 0 : 350);
 }
 choices.forEach((button, index) => {
   button.onclick = event => {
@@ -578,7 +621,7 @@ function finishSwipe(event) {
   swiped = true;
   const step = -Math.sign(dx);
   if (start.model) {
-    const index = choices.findIndex(button => button.dataset.model === equipment.dataset.model);
+    const index = choices.findIndex(button => button.dataset.model === selectedModel);
     chooseModel(index + step);
   } else {
     showDesktop(current + step);
