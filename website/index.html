@@ -580,7 +580,7 @@ function chooseModel(index) {
     return;
   }
   const laptop = equipment.dataset.model === 'laptop';
-  if (laptop && (selectedModel === 'pc' || selectedModel === 'mini')) {
+  if (laptop && selectedModel !== 'laptop') {
     // A second selection changes the destination without restarting the close.
     if (!closing) closeLaptop();
     return;
