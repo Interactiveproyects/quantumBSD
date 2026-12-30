@@ -48,130 +48,211 @@
   ]
 }
 </script>
-<style>
-:root{color-scheme:dark;--bg:#090b14;--panel:#121624;--border:#292e42;--text:#f3f2fa;--muted:#b0b7cd;--accent:#b9a8ff;--cyan:#91e2f2}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}a:focus-visible,button:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}img{max-width:100%;height:auto;display:block}h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.15;letter-spacing:-.035em}h1{font-size:clamp(3rem,7vw,5.5rem)}h2{font-size:clamp(2rem,4vw,3rem)}h3{font-size:1.18rem}.wrap{max-width:1180px;margin:auto;padding:0 24px}.site-header{border-bottom:1px solid var(--border);background:#090b14}.nav{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}.brand{font-weight:750;color:var(--text);font-size:1.2rem;letter-spacing:-.04em}.brand span{color:#eb474f}.nav-links{display:flex;gap:24px;align-items:center;flex-wrap:wrap}.nav-links a{color:var(--muted);font-size:.9rem}.hero{display:grid;grid-template-columns:1fr 1.08fr;align-items:center;gap:48px;padding:78px 0 64px}.version{color:var(--accent);font-weight:650;font-size:.9rem;margin-bottom:14px;letter-spacing:.08em;text-transform:uppercase}.lead{font-size:1.23rem;color:var(--muted);margin:22px 0 28px;max-width:36rem}.actions{display:flex;gap:12px;flex-wrap:wrap}.button{display:inline-flex;align-items:center;justify-content:center;padding:12px 20px;border-radius:10px;font-weight:700;line-height:1.4;background:var(--accent);color:#141021}.button:hover{text-decoration:none;background:#dacfff}.secondary{background:transparent;border:1px solid var(--border);color:var(--text)}.secondary:hover{background:var(--panel)}.small{font-size:.87rem;color:var(--muted);margin-top:14px}.hero-image{border:1px solid var(--border);border-radius:18px;overflow:hidden;background:#101322}.hero-image img{width:100%}.caption{font-size:.84rem;color:var(--muted);padding:10px 14px;border-top:1px solid var(--border)}.facts{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin:0 0 50px}.facts div{padding:20px 22px;background:var(--panel)}.facts div+div{border-left:1px solid var(--border)}.facts strong{display:block;font-size:1.06rem}.facts span{color:var(--muted);font-size:.9rem}.section{padding:52px 0;border-top:1px solid var(--border)}.section-intro{margin:16px 0 28px;color:var(--muted);max-width:760px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:22px}.card p{color:var(--muted);margin-top:10px;font-size:.95rem}.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}.gallery figure{margin:0;background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden}.gallery img{aspect-ratio:16/10;width:100%;object-fit:cover}.gallery figcaption{padding:12px 16px;color:var(--muted);font-size:.9rem}.gallery strong{color:var(--text)}.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}.plain-list{padding-left:20px;color:var(--muted)}.plain-list li{margin:8px 0}.faq{display:grid;gap:18px}.faq article{padding:20px 0;border-bottom:1px solid var(--border)}.faq p{margin-top:8px;color:var(--muted)}.download{padding:32px;border:1px solid var(--border);border-radius:16px;background:var(--panel);display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}.credit{margin:32px auto 0;max-width:620px}.footer{border-top:1px solid var(--border);padding:24px 0;color:var(--muted);font-size:.88rem}.footer a{margin-right:18px}
-@media(max-width:780px){.hero,.two{grid-template-columns:1fr;gap:24px}.hero{padding:44px 0}.grid,.facts{grid-template-columns:1fr}.facts div+div{border-left:0;border-top:1px solid var(--border)}.gallery{grid-template-columns:1fr}.nav-links{gap:14px}.wrap{padding:0 18px}.section{padding:38px 0}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-.credit{width:100%}
-.menu{display:none}
-.hero-image{box-shadow:0 12px 56px #7854ef24}
-.clips figure{margin:0;min-width:0}
-.clips video{display:block;width:100%;aspect-ratio:16/10;background:#05050b;border:1px solid var(--border);border-radius:16px}
-.clips figcaption{padding-top:10px;color:var(--muted)}
-.clips strong{display:block;color:var(--text)}
-@media(max-width:780px){
-  .nav{min-height:60px;gap:0}
-  .menu{display:block;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:12px;font:inherit;padding:8px 14px}
-  .menu[aria-expanded=false]+nav{display:none}
-  .nav-links{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:10px 0}
-  .nav-links a{padding:10px}
-  .hero{padding:32px 0;gap:20px}
-  .hero>*{min-width:0}
-  h1{font-size:clamp(2rem,12vw,4rem)}
-  .lead{font-size:1.05rem;margin:12px 0 20px}
-  .actions{display:grid;gap:8px}
-  .button{min-height:48px}
-  .facts div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:12px;gap:4px}
-  .gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}
-  .gallery figure{flex:0 0 90%;scroll-snap-align:start}
-  .download{padding:18px}
-  .download .button{width:100%}
-  .wrap{overflow-wrap:anywhere}
-}
-@media(prefers-reduced-motion:no-preference){
-  .hero-image{animation:arrive .65s ease-out}
-  .button,.card{transition:transform .2s,border-color .2s}
-  .button:active{transform:scale(.97)}
-  @media(hover:hover){.card:hover,.button:hover{transform:translateY(-3px);border-color:var(--accent)}}
-  @supports(animation-timeline:view()){
-    .clips figure,.card{animation:arrive linear both;animation-timeline:view();animation-range:entry 0% entry 35%}
-  }
-}
-@keyframes arrive{from{opacity:.35;transform:translateY(16px)}to{opacity:1;transform:none}}
-:root{color-scheme:light;--panel:#f6ffffc9;--border:#ffffffdb;--text:#043857;--muted:#174968;--accent:#006595;--cyan:#005381}
-body{background:#bdeeff;isolation:isolate}
-.sky{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden;
- background:radial-gradient(ellipse at 75% 32%,#fff9 0,transparent 45%),linear-gradient(#4ec4ff,#ddfcff 52%,#9ae8e9 76%,#36c6ea)}
-.sky:before,.sky:after{content:"";position:absolute;width:150%;height:50%;left:-25%;top:72%;border-radius:50%;transform:rotate(-9deg);background:linear-gradient(#fff9,#00bbdc66 10%,#0085cf55);border-top:2px solid #fffe}
-.sky:after{top:83%;transform:rotate(8deg);background:linear-gradient(#eaff9cad,#7ad52e88)}
-.bubbles{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden}
-.bubbles i{position:absolute;top:0;opacity:.76;aspect-ratio:1;border-radius:50%;border:1px solid #fff9;
- background:radial-gradient(ellipse at 28% 19%,white 0 2%,transparent 11%),radial-gradient(circle at 55% 43%,transparent 49%,#fff7 67%,#00afe777 73%);
- box-shadow:inset 2px 3px 6px white,inset -3px -4px 8px #00addb6b,0 4px 10px #0087b528}
-@media(prefers-reduced-motion:no-preference){
-  .bubbles i{animation:rise linear infinite}
-  @keyframes rise{
-    0%{transform:translate3d(0,105vh,0)}
-    25%{transform:translate3d(var(--drift),75vh,0)}
-    50%{transform:translate3d(0,45vh,0)}
-    75%{transform:translate3d(calc(-1 * var(--drift)),15vh,0)}
-    100%{transform:translate3d(0,-15vh,0)}
-  }
-}
-@media(prefers-reduced-motion:reduce){.bubbles{display:none}}
-.site-header,.hero-image,.card,.gallery figure,.facts,.download,.clips figure,.faq article{
- background:linear-gradient(#ffffffd9,#efffff99);box-shadow:inset 0 1px white,0 6px 22px #006c9d21}
-.hero-image,.clips figure,.faq article{padding:10px;border:1px solid white;border-radius:20px}
-.hero-image img{border-radius:12px}
-.faq article{padding:20px}
-h1,h2,.brand{text-shadow:0 2px 1px #fff}
-.button,.menu,#music{border-radius:28px;border:1px solid #0076aa;background:linear-gradient(#80dcff,#16a0df 48%,#0075b5 51%,#04b5eb);box-shadow:inset 0 1px 2px white,0 3px 8px #00518238;color:white;text-shadow:0 1px 2px #023655;cursor:pointer}
-.button:hover,.menu:hover,#music:hover{background:#007db5}
-.secondary,.menu,#music{background:linear-gradient(#fff,#dffaff 48%,#a8e5ff 51%,#ecffff);color:var(--text);text-shadow:0 1px white;border-color:#51abd7}
-.secondary:hover,.menu:hover,#music:hover{background:#fff}
-#music{padding:10px 15px;font:600 .9rem system-ui;min-height:44px}
-@media(max-width:780px){#music{padding:8px 10px;font-size:.8rem}.brand{font-size:1rem}.menu{font-size:.88rem;padding:10px}.hero{padding-top:24px}}
-@media(max-width:360px){.nav{padding:0 8px}}
-.site-header{
-  position:fixed;z-index:20;backdrop-filter:blur(18px) saturate(145%);
-  border:1px solid white;box-shadow:inset 0 1px white,0 5px 24px #00508330;
-  background:linear-gradient(155deg,#ffffffed,#c1efffce)
-}
-.nav-links a{border-radius:14px;font-weight:600}
-.nav-links a:hover,.nav-links a[aria-current]{background:#fff9;text-decoration:none;box-shadow:inset 0 1px white}
-@media(min-width:781px){
-  body{padding-left:202px}
-  .site-header{inset:16px auto 16px 14px;width:184px;overflow:auto;border-radius:26px}
-  .nav{padding:22px 12px 14px;min-height:100%;flex-flow:column;justify-content:flex-start;align-items:stretch}
-  .brand{text-align:center}
-  .nav-links{flex-flow:column;align-items:stretch;gap:6px}
-  .nav-links a{display:flex;gap:10px;align-items:center;padding:12px 10px}
-  .nav-links a:before{content:"";width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 25%,white,#48d9ff 32%,#007ec6 74%,#65eaff);box-shadow:0 1px 3px #0076ac80}
-  .nav-links a[href="#descarga"]:before{filter:hue-rotate(-95deg)}
-  #music{order:2;margin-top:auto}
-  .hero{gap:26px;padding:56px 0}
-  h1{font-size:clamp(2.8rem,5.2vw,5.5rem)}
-  .wrap{overflow-wrap:anywhere}
-}
-@media(min-width:781px) and (max-width:1050px){
-  .hero,.two{grid-template-columns:1fr}
-  .grid{grid-template-columns:repeat(2,1fr)}
-}
-@media(max-width:780px){
-  :root{--dock:calc(80px + env(safe-area-inset-bottom));scroll-padding-bottom:var(--dock)}
-  body{padding-bottom:var(--dock)}
-  .site-header{bottom:calc(8px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(96%,520px);border-radius:24px}
-  .nav{padding:0 12px;min-height:62px}
-  .nav-links{position:absolute;bottom:calc(100% + 8px);left:0;padding:10px;background:#eafafffa;border:1px solid white;border-radius:20px;box-shadow:0 5px 20px #00518233;max-height:calc(100dvh - var(--dock) - 18px);overflow:auto}
-  .bubbles i:nth-child(n+18){display:none}
-  .bubbles i{max-width:54px}
-}
-@media(max-width:350px){.nav{padding:0 6px}.brand{font-size:.9rem}}
-</style>
+<link rel="stylesheet" href="aero.css">
 </head>
 <body>
 <div class="sky" aria-hidden="true"></div>
 <div class="bubbles" aria-hidden="true"></div>
 <audio id="lotus" loop preload="none" src="assets/lotus.mp3"></audio>
-<header class="site-header"><div class="wrap nav"><a class="brand" href="/">quantum<span>BSD</span></a><button id="music" aria-pressed="false">♫ Música</button><nav id="navigation" class="nav-links" aria-label="Navegación principal"><a href="#que-es">Qué es</a><a href="#videos">Videos</a><a href="#escritorios">Escritorios</a><a href="#requisitos">Requisitos</a><a href="#descarga">Descargas</a><a href="https://github.com/Interactiveproyects/quantumBSD">GitHub</a></nav></div></header>
+<header class="site-header"><div class="wrap nav"><a class="brand" href="#inicio" aria-label="Inicio"><svg aria-hidden="true"
+  class="lucide lucide-atom"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="1" />
+  <path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z" />
+  <path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z" />
+</svg></a><button id="music" aria-pressed="false"><svg aria-hidden="true"
+  class="lucide lucide-music-2"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="8" cy="18" r="4" />
+  <path d="M12 18V2l7 4" />
+</svg><span>Música</span></button><nav id="navigation" class="nav-links" aria-label="Navegación principal"><a href="#que-es"><svg aria-hidden="true"
+  class="lucide lucide-info"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 16v-4" />
+  <path d="M12 8h.01" />
+</svg>Qué es</a><a href="#videos"><svg aria-hidden="true"
+  class="lucide lucide-clapperboard"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z" />
+  <path d="m6.2 5.3 3.1 3.9" />
+  <path d="m12.4 3.4 3.1 4" />
+  <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+</svg>Videos</a><a href="#escritorios"><svg aria-hidden="true"
+  class="lucide lucide-monitor"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="20" height="14" x="2" y="3" rx="2" />
+  <line x1="8" x2="16" y1="21" y2="21" />
+  <line x1="12" x2="12" y1="17" y2="21" />
+</svg>Escritorios</a><a href="#requisitos"><svg aria-hidden="true"
+  class="lucide lucide-cpu"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="16" height="16" x="4" y="4" rx="2" />
+  <rect width="6" height="6" x="9" y="9" rx="1" />
+  <path d="M15 2v2" />
+  <path d="M15 20v2" />
+  <path d="M2 15h2" />
+  <path d="M2 9h2" />
+  <path d="M20 15h2" />
+  <path d="M20 9h2" />
+  <path d="M9 2v2" />
+  <path d="M9 20v2" />
+</svg>Requisitos</a><a href="#descarga"><svg aria-hidden="true"
+  class="lucide lucide-download"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <polyline points="7 10 12 15 17 10" />
+  <line x1="12" x2="12" y1="15" y2="3" />
+</svg>Descargas</a><a href="https://github.com/Interactiveproyects/quantumBSD"><svg aria-hidden="true"
+  class="lucide lucide-github"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+  <path d="M9 18c-4.51 2-5-2-7-2" />
+</svg>GitHub</a></nav></div></header>
 <main class="wrap">
-<section class="hero" aria-labelledby="titulo">
-<div><p class="version">2.9 Pulsar · Release Candidate</p><h1 id="titulo">QuantumBSD</h1><p class="lead">Un sistema operativo de escritorio de código abierto basado en FreeBSD, diseñado para computadoras de 64 bits.</p><div class="actions"><a class="button" href="https://downloads.sourceforge.net/project/quantumbsd/quantumBSD/QuantumBSD-2.9-Pulsar-amd64-RC.iso">Descargar QuantumBSD 2.9</a><a class="button secondary" href="#que-es">Conocer el sistema</a></div><p class="small">ISO para amd64 · 4,8 GiB · Gratuito</p></div>
-<div class="hero-image"><img src="assets/winztum-live.jpg" width="1280" height="800" alt="Escritorio real de QuantumBSD en modo Live, con Centro Quantum y barra Winztum compatible" fetchpriority="high"><div class="caption">Captura de QuantumBSD Live con la interfaz gráfica compatible.</div></div>
+<section class="hero" id="inicio" aria-labelledby="titulo">
+<p class="version">2.9 Pulsar · Release Candidate</p>
+<h1 id="titulo">Quantum<span>BSD</span></h1>
+<p class="lead">Tu escritorio de código abierto sobre FreeBSD.</p>
+<div class="actions">
+<a class="button" href="https://downloads.sourceforge.net/project/quantumbsd/quantumBSD/QuantumBSD-2.9-Pulsar-amd64-RC.iso"><svg aria-hidden="true"
+  class="lucide lucide-download"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <polyline points="7 10 12 15 17 10" />
+  <line x1="12" x2="12" y1="15" y2="3" />
+</svg>Descargar ISO</a>
+<a class="button secondary" href="#videos"><svg aria-hidden="true"
+  class="lucide lucide-circle-play"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <polygon points="10 8 16 12 10 16 10 8" />
+</svg>Ver videos</a>
+</div>
+<div class="stage">
+<button class="round" id="prev" aria-label="Escritorio anterior"><svg aria-hidden="true"
+  class="lucide lucide-chevron-left"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m15 18-6-6 6-6" />
+</svg></button>
+<div class="monitor"><img id="preview" src="assets/materium.jpg" width="1280" height="800" alt="Escritorio Materium con paneles y widgets" fetchpriority="high"><div class="chin"></div></div>
+<button class="round" id="next" aria-label="Escritorio siguiente"><svg aria-hidden="true"
+  class="lucide lucide-chevron-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m9 18 6-6-6-6" />
+</svg></button>
+</div>
+<div class="selector"><span aria-live="polite" id="desktop-name">Materium</span><div class="dots"></div></div>
 </section>
-<div class="facts"><div><strong>FreeBSD 15.1</strong><span>Base del sistema</span></div><div><strong>amd64 / x86-64</strong><span>Arquitectura de PC</span></div><div><strong>Live e instalador</strong><span>Probá el sistema desde un USB</span></div></div>
+<div class="facts"><div><strong>FreeBSD 15.1</strong><span>Base del sistema</span></div><div><strong>amd64 / x86-64</strong><span>Arquitectura de PC</span></div><div><strong>Live e instalador</strong><span>ISO de 4,8 GiB · USB</span></div></div>
 <section class="section" id="videos">
 <h2>QuantumBSD en movimiento</h2>
 <p class="section-intro">Tocá reproducir para ver cada video con sonido. La música de fondo se pausa mientras lo ves.</p>
@@ -213,11 +294,38 @@ h1,h2,.brand{text-shadow:0 2px 1px #fff}
 </main>
 <footer class="footer"><div class="wrap"><p>QuantumBSD · Telmo e Interactive Proyects · Proyecto basado en FreeBSD.</p><p><a href="https://github.com/Interactiveproyects/quantumBSD">Código fuente</a><a href="https://sourceforge.net/projects/quantumbsd/">SourceForge</a><a href="https://github.com/Interactiveproyects/quantumbsd-updates">Actualizaciones</a></p></div></footer>
 <script>
+const desktops = [...document.querySelectorAll('.gallery figure')].slice(0, 5);
+const preview = document.querySelector('#preview');
+const dots = document.querySelector('.dots');
+let current = 1;
+function showDesktop(index) {
+  current = (index + desktops.length) % desktops.length;
+  const image = desktops[current].querySelector('img');
+  preview.src = image.src;
+  preview.alt = image.alt;
+  document.querySelector('#desktop-name').textContent = dots.children[current].ariaLabel;
+  [...dots.children].forEach((dot, i) => dot.setAttribute('aria-pressed', String(current === i)));
+}
+desktops.forEach((figure, i) => {
+  const dot = document.createElement('button');
+  dot.ariaLabel = figure.querySelector('strong').textContent.replace('.', '');
+  dot.onclick = () => showDesktop(i);
+  dots.append(dot);
+});
+showDesktop(current);
+document.querySelector('#prev').onclick = () => showDesktop(current - 1);
+document.querySelector('#next').onclick = () => showDesktop(current + 1);
+let touchStart;
+preview.addEventListener('touchstart', event => { touchStart = event.touches[0].clientX; }, {passive:true});
+preview.addEventListener('touchend', event => {
+  const delta = event.changedTouches[0].clientX - touchStart;
+  if (Math.abs(delta) > 48) showDesktop(current - Math.sign(delta));
+});
 const bubbles = document.querySelector('.bubbles');
-for (let i = 0; i < 34; i++) {
+for (let i = 0; i < 26; i++) {
   const bubble = document.createElement('i');
   const period = 8 + i % 9 * 1.25;
-  bubble.style.width = (13 + i * 37 % 71) + 'px';
+  bubble.style.width = (10 + i * 37 % 56) + 'px';
   bubble.style.left = (i * 43 % 100) + '%';
   bubble.style.animationDuration = period + 's';
   bubble.style.animationDelay = -(i * 0.618 % 1) * period + 's';
@@ -241,7 +349,7 @@ function updateMusic() {
   renderMusic();
 }
 function renderMusic() {
-  music.textContent = enabled ? 'Ⅱ Música' : '♫ Música';
+  music.querySelector('span').textContent = enabled ? 'Pausar' : 'Música';
   music.setAttribute('aria-pressed', String(enabled));
   music.setAttribute('aria-label', enabled ? 'Pausar música de fondo' : 'Activar música de fondo');
 }
