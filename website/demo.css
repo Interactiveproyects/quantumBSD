@@ -8,8 +8,7 @@ body:has(#expanded[open]){overflow:hidden}
 #expanded #desk{inset:0;border-radius:0}
 #desk{container-type:inline-size;--bar:clamp(30px,7cqw,46px);--accent:#87daca;--paper:url(assets/cordillera.jpg);color:#fff;text-shadow:none;text-align:left;font:14px/1.35 system-ui;background:#102636 var(--paper) center/cover;isolation:isolate}
 #desk[data-theme="0"],#desk[data-theme="4"]{--paper:url(assets/ondas.jpg);--accent:#81ccff}
-#desk[data-theme="2"],#desk[data-theme="3"]{--paper:radial-gradient(ellipse at 85% 0,#493472,transparent 65%),linear-gradient(140deg,#261d44,#090e18);--accent:#bfa2ff}
-#desk [hidden]{display:none}
+#desk [hidden]{display:none!important}
 #desk button{display:flex;align-items:center;justify-content:center;gap:.55em;border:none;border-radius:7px;padding:0 .55em;background:none;min-width:0}
 #desk button:hover,#desk button:focus-visible,#desk button[aria-expanded=true]{background:#ffffff26}
 #desk button:active{background:#ffffff40}
@@ -29,7 +28,6 @@ body:has(#expanded[open]){overflow:hidden}
 #desk .launcher button{width:100%;justify-content:start;height:38px}
 #desk:is([data-theme="1"],[data-theme="2"]) .taskbar{inset:0 0 auto}
 #desk:is([data-theme="1"],[data-theme="2"]) .workspace{inset:var(--bar) 0 0}
-#desk:is([data-theme="1"],[data-theme="2"]) .launcher{top:var(--bar);bottom:auto;border-radius:0 0 12px 12px}
 .workspace article{position:absolute;display:flex;flex-direction:column;overflow:hidden;border-radius:11px;width:72%;height:81%;color:white}
 .workspace article.full{inset:0!important;width:100%;height:100%;border-radius:0}
 .workspace header{cursor:move;touch-action:none;align-items:center;gap:4px;padding:3px 5px 3px 10px;background:#fff1;font-weight:600}
@@ -47,8 +45,6 @@ body:has(#expanded[open]){overflow:hidden}
 #desk textarea,#desk input{font:inherit;user-select:text;-webkit-user-select:text;border:none;color:white;padding:6px;background:#080f1699;width:100%;border-radius:4px}
 #desk textarea{height:100%;resize:none}
 #desk pre{white-space:pre-wrap;margin:0 0 5px;font:13px/1.45 monospace;color:var(--accent)}
-#desk .desktop-clock{pointer-events:none;position:absolute;right:5%;top:9%;text-align:right;font-size:clamp(20px,7cqw,68px);font-weight:300;line-height:1.1}
-.desktop-clock small{display:block;font-size:clamp(11px,2.4cqw,20px)}
 #desk .shortcut{margin:7px 0 0 4px;width:78px;flex-direction:column;font-size:11px;text-shadow:0 1px 4px black;gap:2px;padding:3px}
 .shortcut svg{font-size:18px}
 @media(prefers-reduced-motion:no-preference){.workspace article,.launcher{animation:desk-open .18s ease-out}}
@@ -69,4 +65,234 @@ body:has(#expanded[open]){overflow:hidden}
 @container (min-width:381px) and (max-width:650px){
  .workspace article{width:79%;height:85%}
  .workspace .app-body{padding:8px;font-size:12px}
+}
+
+/* The shell owns its widgets and panels. App windows stay in the workspace. */
+#desk{--bar:clamp(24px,5.7cqw,40px);--glass:#161b29f5;outline:none}
+#desk .taskbar button{font-size:clamp(11px,2cqw,16px)}
+#desk .taskbar .system-tray,#desk .now-playing,.taskbar time{font-size:clamp(9px,1.4cqw,13px);white-space:nowrap}
+#desk .taskbar .system-tray{min-width:3.7em}
+#desk .taskbar .now-playing{min-width:6.5em;display:none}
+#desk .taskbar time{display:block}
+#desk .shell-tray{position:absolute;z-index:5;right:0;bottom:0;background:#0b1325ba;border-radius:9px 0 0 0;display:flex}
+#desk .shell-tray button{width:var(--bar);height:var(--bar);padding:0;font-size:17px}
+#desk:not([data-theme="0"]) .shell-tray{border:1px solid #fff2;backdrop-filter:blur(10px)}
+#desk .shortcut{width:clamp(42px,8cqw,76px);margin:1.2cqw 0 0 .7cqw;font-size:clamp(8px,1.15cqw,12px)}
+#desk .shortcut svg{font-size:clamp(10px,1.9cqw,18px)}
+#desk .shortcut:first-child svg,.island i{background:url(assets/quantum.png) center/contain no-repeat;stroke:none}
+#desk .shell-widgets{position:absolute;inset:0;text-shadow:0 1px 4px #000;font-size:clamp(9px,1.45cqw,16px)}
+#desk .shell-widgets>button:not(.shortcut){position:absolute;padding:0;text-shadow:inherit}
+#desk .shell-widgets .island{top:1%;left:50%;translate:-50%;background:#060610de;border-radius:32px;padding:.2em .85em;font-size:.95em}
+.island i{width:1.4em;aspect-ratio:1}
+#desk .launcher,#desk .shell-panel{font-size:clamp(11px,1.5cqw,15px);background:var(--glass);scrollbar-width:thin}
+#desk .launcher{width:min(66%,345px);display:flex;flex-direction:column;gap:2px}
+#desk .launcher button{min-height:2.45em;height:auto;padding:.4em .65em}
+#desk .launcher input{position:sticky;bottom:0;flex:none;background:#252939}
+#desk .launcher svg{width:1.3em;height:1.3em}
+.shell-panel{position:absolute;z-index:4;right:1%;top:1%;border-radius:13px;width:min(55%,330px);max-height:calc(98% - var(--bar));padding:1em;overflow:auto;box-shadow:0 5px 28px #0006,inset 0 0 0 1px #fff2}
+.shell-panel strong{text-transform:capitalize;display:block;margin:0 18px 1em 0}
+#desk .dismiss{position:absolute;right:4px;top:5px;font-size:16px}
+.month,.switches{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:.28em}
+.month mark{background:var(--accent);border-radius:10px}
+.switches{grid-template-columns:repeat(4,1fr)}
+#desk .switches button,#desk .panel-note,#desk .power-mode{background:#ffffff10;padding:.5em}
+#desk .switches button:first-child,#desk .power-mode{background:var(--accent);color:#171728}
+#desk .panel-note,#desk .power-mode{margin-top:.6em;width:100%}
+#desk .shell-panel input{accent-color:var(--accent);margin:.65em 0}
+.notifications{padding:.65em;text-align:center;background:#ffffff08;border-radius:8px}
+.notifications div{font-size:1.4em;color:#ffb3c8;margin:.5em 0}
+#desk.saving *{animation:none!important;backdrop-filter:none!important}
+#desk .workspace article[aria-label="Centro Quantum"]:not(.full,.moved){width:86%;height:92%;top:5%!important;left:7%!important;background:#14131ef7}
+#desk .workspace article[aria-label="Centro Quantum"].moved:not(.full){width:74%;height:80%}
+#desk .quantum-home{padding:0;display:grid;grid-template-columns:23% 1fr;grid-template-rows:auto 1fr;font-size:clamp(10px,1.45cqw,16px);background:#131220}
+.center-tabs{grid-row:1/3;padding:.6em;background:#211e2c}
+#desk .center-tabs button{width:100%;justify-content:start;font-size:.9em;padding:.65em .3em}
+#desk .center-tabs button:first-child{background:#6955f6}
+.welcome{margin:1em;padding:1.45em .5em 1.45em 24%;background:url(assets/quantum.png) 4% center/18% auto no-repeat,linear-gradient(135deg,#2c2065,#17142b);border-radius:10px;border:1px solid #ffffff15}
+.welcome b{display:block;font-size:1.18em}
+#desk .quantum-home .grid{grid-template-columns:1fr 1fr;align-content:start;margin:0 1em 1em}
+#desk .quantum-home .grid button{font-size:1em;flex-direction:row;justify-content:start;padding:.8em}
+#desk .quantum-home .grid svg{font-size:1em}
+
+/* Winztum uses the same Plasma frames and gadget layers as the shell. */
+#desk[data-theme="0"]{--glass:linear-gradient(#3d7392f5,#112738f7)}
+#desk[data-theme="0"] .taskbar{padding-right:calc(2 * var(--bar));background:url(assets/win/panel.png) center/100% 100%,linear-gradient(#5e7c91,#102534)}
+#desk[data-theme="0"] .tasks button{background:url(assets/win/task-normal.png) center/100% 100%;border-radius:0}
+#desk[data-theme="0"] .tasks button.active{background:url(assets/win/task-focus.png) center/100% 100%!important}
+#desk[data-theme="0"] .launcher{border:1px solid #bce9ff88;border-radius:5px}
+#desk[data-theme="0"] .workspace article{border-radius:4px;background:#10191efc}
+#desk[data-theme="0"] .quantum-home{display:block;background:#10171c}
+#desk[data-theme="0"] .center-tabs{display:flex;background:#20262c}
+#desk[data-theme="0"] .center-tabs button{justify-content:center;border-radius:20px}
+#desk[data-theme="0"] .center-tabs button:first-child{background:linear-gradient(#7bddff,#2584ba)}
+#desk .aero-clock{top:4%;right:3%;width:14%;aspect-ratio:1;background:url(assets/win/clock.png) center/contain}
+.aero-clock i,.aero-clock:after{content:"";position:absolute;inset:0;background:url(assets/win/hour.png) center/auto 100% no-repeat;rotate:var(--hour)}
+.aero-clock i+i{background-image:url(assets/win/minute.png);rotate:var(--minute)}
+.aero-clock:after{background-image:url(assets/win/shine.png);rotate:none}
+#desk .sticky-note{right:3%;top:39%;width:14%;aspect-ratio:1;background:linear-gradient(#fff9a9,#ffea75);color:#524929;rotate:3deg;border-radius:2px}
+
+/* Materium / iNiR */
+#desk[data-theme="1"]{--paper:url(assets/yami.jpg);--accent:#beb9ff;--glass:#1f1d30e8}
+#desk[data-theme="1"] .taskbar{background:#050e1261;box-shadow:none;backdrop-filter:blur(6px)}
+#desk[data-theme="1"] .tasks{opacity:.85}
+#desk[data-theme="1"] .now-playing,#desk[data-theme="2"] .now-playing{display:flex;flex:1}
+#desk[data-theme="1"] .launcher{inset:50% auto auto 50%;translate:-50% -50%;border-radius:18px;backdrop-filter:blur(20px)}
+#desk[data-theme="1"] .launcher button{border-radius:22px}
+#desk[data-theme="1"] .shell-panel,#desk[data-theme="2"] .shell-panel{top:var(--bar);max-height:calc(100% - var(--bar))}
+#desk[data-theme="1"] .shell-panel{right:50%;translate:50%;border-radius:18px}
+#desk .live-date{right:4%;top:4%;font-size:2.25cqw;text-transform:uppercase;font-weight:700}
+.live-date b{font-size:6.9cqw}
+.ambient,.atmosphere{left:4%;bottom:30%;flex-direction:column}
+#desk .ambient{width:16%;font-size:clamp(7px,1cqw,13px)}
+.ambient .track{padding:.4em;background:#897ae6;border-radius:50%;min-width:2em}
+#desk .atmosphere{bottom:6%;align-items:start;font-size:clamp(7px,1cqw,12px);letter-spacing:.08em}
+.atmosphere b{font-size:2.25em}
+#desk .sun-clock{bottom:10%;right:5%;font-size:4cqw;font-weight:600}
+.sun-clock i{width:11cqw;aspect-ratio:1;border:3px dotted #cec1ff;border-radius:50%;display:grid;place-items:center;font-style:normal;color:#cfc4ff}
+#desk .inir-menu{left:46%;width:8%;bottom:0;font-size:1.7em}
+
+/* Serpantium */
+#desk[data-theme="2"]{--paper:url(assets/orbita.png);--accent:#ff9bb2;--glass:#2e3043f7}
+#desk[data-theme="2"] .taskbar{border-radius:8px;background:#26283bea}
+#desk[data-theme="2"] .system-tray{background:#ff9bb2;color:#261e30}
+#desk[data-theme="2"] .launcher{inset:var(--bar) auto auto 0;border-radius:0 0 14px 14px}
+#desk[data-theme="2"] .shell-panel{right:0;width:39%;min-width:min(164px,60%);border-radius:7px;height:100%;display:flex;flex-direction:column;padding:.7em;bottom:0}
+#desk[data-theme="2"] .notifications{flex:1;align-content:center}
+#desk[data-theme="2"] .notifications div{margin:1em 0}
+#desk[data-theme="2"] .power-mode{background:#f4efff;color:#252539;width:calc(100% - 2 * var(--bar));min-width:8em}
+#desk .serp-dock{bottom:1%;left:46%;background:#282838ee;color:#ffcb96;width:10%;height:9%}
+
+/* Caelestial */
+#desk[data-theme="3"]{--paper:url(assets/orbita.png);--accent:#85d5ca;--glass:#101d1eF7}
+#desk[data-theme="3"] .taskbar{inset:0 auto 0 0;width:var(--bar);height:auto;flex-direction:column;background:#091313ed;border-radius:0 12px 12px 0}
+#desk[data-theme="3"] .tasks{flex-direction:column}
+#desk[data-theme="3"] .taskbar button{min-width:0;min-height:calc(var(--bar) - 4px);width:100%;font-size:clamp(10px,1.6cqw,15px)}
+#desk[data-theme="3"] .taskbar time{white-space:pre-line;line-height:1.1;text-align:center;font-size:10px}
+#desk[data-theme="3"] .workspace{inset:0 0 0 var(--bar)}
+#desk[data-theme="3"] .launcher{inset:auto auto 1% 50%;translate:-50%;max-height:80%;border-radius:16px;padding:5px}
+#desk[data-theme="3"] .launcher strong{display:none}
+#desk[data-theme="3"] .launcher input{border-radius:22px;background:#243333}
+#desk[data-theme="3"] .launcher button:hover{background:#fff1}
+#desk .cael-dash{top:1%;left:1%;color:#85d5ca}
+#desk[data-theme="3"] .shell-panel[data-panel=calendar]{left:50%;translate:-50%;border-radius:0 0 22px 22px}
+
+/* Lunarium */
+#desk[data-theme="4"] .taskbar{inset:auto auto 1% 50%;translate:-50%;border-radius:28px;background:#101a26be;padding-inline:6px}
+#desk[data-theme="4"] .system-tray,#desk[data-theme="4"] .taskbar button[aria-label=Calendario]{display:none}
+#desk[data-theme="4"] .launcher{inset:auto auto var(--bar) 50%;translate:-50%;border-radius:22px;background:#17182def}
+#desk[data-theme="4"] .workspace{bottom:0}
+#desk .satellite{position:absolute;display:flex;align-items:center;justify-content:center;background:#181828ef;box-shadow:0 3px 10px #0006,inset 0 0 0 1px #fff2;border-radius:8px;font-size:clamp(8px,1.1cqw,14px);min-height:11%;min-width:16%}
+.satellite:before,.satellite:after{content:"";position:absolute;width:24%;height:66%;right:104%;background:repeating-linear-gradient(90deg,#49394a 0 1px,transparent 1px 50%),repeating-linear-gradient(#49394a 0 1px,#171529 1px 50%);border:1px solid #73576977}
+.satellite:after{left:104%}
+#desk .spaces{left:26%;top:36%;rotate:-3deg}
+#desk .spaces:before,#desk .spaces:after{left:38%;top:-78%}
+#desk .spaces:after{top:110%}
+#desk .spaces button{padding:.4em}
+.spaces [aria-pressed=true]{background:#c691f9!important;color:#19142a}
+#desk .radio{right:18%;top:31%;rotate:4deg}
+#desk .telemetry{left:42%;top:65%;display:grid;grid-template-columns:1fr 1fr;width:22%;padding:.6em;gap:.2em}
+.telemetry span{border-radius:12px;background:#435370;white-space:nowrap}
+.telemetry span:nth-child(even){background:#f3b9ad;color:#211f32}
+#desk .orbit-menu{left:2%;bottom:12%;background:#0e162bcc;border:1px solid #cab1ff99;border-radius:20px;padding:.35em .85em}
+@container (max-width:500px){
+ #desk .launcher{padding:5px}
+ #desk .launcher strong{margin:3px}
+ #desk .taskbar .now-playing{display:none}
+ #desk .shell-panel{padding:.55em}
+ #desk .shell-panel strong{margin-bottom:.35em}
+ #desk .telemetry{width:27%;left:38%}
+ #desk .shell-panel input{padding:0;margin:.35em 0}
+ #desk .notifications div{margin:0}
+ #desk .quantum-home .grid button{padding:.5em}
+ #desk .workspace header{font-size:11px;padding:0 2px 0 7px}
+ #desk .workspace header button{height:23px;width:24px}
+}
+#desk *{scrollbar-width:thin;scrollbar-color:#8793aa88 transparent}
+#desk .launcher{scrollbar-width:none}
+#desk[data-theme="0"] .launcher{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#desk[data-theme="0"] .launcher strong,#desk[data-theme="0"] .launcher input{grid-column:1/-1}
+#desk[data-theme="0"] .launcher button{background:url(assets/win/task-normal.png) center/100% 100%;padding:.45em;font-size:.9em}
+#desk[data-theme="1"] .launcher,#desk[data-theme="4"] .launcher{display:grid;grid-template-columns:repeat(3,1fr)}
+#desk:is([data-theme="1"],[data-theme="4"]) .launcher :is(input,strong){grid-column:1/-1}
+#desk:is([data-theme="1"],[data-theme="4"]) .launcher button{flex-direction:column;font-size:.85em;gap:.3em;text-align:center}
+#desk:is([data-theme="1"],[data-theme="4"]) .launcher svg{width:2em;height:2em}
+#desk[data-theme="1"] .launcher input{order:-1;border-radius:25px}
+#desk[data-theme="1"] .launcher strong{display:none}
+#desk[data-theme="2"] .launcher{width:min(48%,300px)}
+#desk[data-theme="3"] .launcher{width:min(58%,480px);padding:1em}
+#desk[data-theme="3"] .launcher button{border-radius:12px;gap:1em;line-height:1.9}
+#desk[data-theme="3"] .launcher button:first-of-type{background:#ffffff0c}
+#desk[data-theme="4"] .launcher{border:1px solid #dbbeff44}
+#desk[data-theme="4"] .launcher button{border-radius:24px;background:#fff1}
+#desk .shell-panel .panel-note{margin-bottom:var(--bar)}
+#desk[data-theme="2"] .shell-panel{padding-bottom:var(--bar)}
+#desk[data-theme="3"] .taskbar .system-tray{white-space:nowrap;font-size:0;height:var(--bar)}
+#desk[data-theme="3"] .system-tray:before{content:"☷";font-size:15px}
+#desk .shell-widgets .shortcut{margin-top:1cqw}
+#desk .shell-widgets .shortcut svg{flex-shrink:0}
+#desk .shell-widgets .shortcut{line-height:1.1}
+@container (max-width:500px){
+ #desk .shell-widgets .shortcut{font-size:clamp(7px,1.8cqw,10px);width:13%;height:16%;padding:0}
+ #desk .shell-widgets .shortcut svg{font-size:3.1cqw}
+ #desk .ambient{bottom:27%}
+ #desk .atmosphere{bottom:3%;left:3%;gap:0}
+ #desk .sun-clock{bottom:16%}
+ #desk .taskbar .now-playing{display:none}
+ #desk[data-theme="3"] .launcher{padding:.4em}
+ #desk[data-theme="3"] .launcher button{line-height:1}
+ #desk .launcher input{font-size:11px}
+ #desk[data-theme="2"] .notifications div{margin:.3em 0}
+ #desk .telemetry{width:29%;font-size:2.3cqw}
+ #desk .shell-panel .switches button{padding:.25em}
+ #desk .notifications{padding:.35em}
+ #desk .launcher{max-height:calc(100% - var(--bar))}
+}
+#desk .serp-dock{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:7px;width:14%;left:43%}
+#desk .serp-dock button{padding:.35em}
+#desk [data-icon=center] svg{stroke:none;background:url(assets/quantum.png) center/contain no-repeat}
+#desk .system-tray svg{width:2.7em}
+#desk .launcher small,#desk .quantum-home .grid small{display:none}
+#desk[data-theme="3"] .launcher button{display:grid;grid-template-columns:2em 1fr;gap:0 .6em;text-align:left;line-height:1.25}
+#desk[data-theme="3"] .launcher svg{grid-row:1/3}
+#desk[data-theme="3"] .launcher small{display:block;opacity:.65;font-size:.8em}
+#desk[data-theme="3"] .taskbar button.system-tray svg{display:none}
+#desk[data-theme="3"] .taskbar .tasks{padding-top:1em}
+#desk .notifications div span{display:inline-block;font-size:.7em;padding:.6em 1em;border-radius:60% 60% 36% 36%;color:#573e50;background:linear-gradient(#aea6a7 0 43%,#ffaaca 44% 80%,#f8d890 81%);box-shadow:0 2px 1px #1115}
+#desk .workspace article[aria-label="Centro Quantum"] .app-body{scrollbar-width:none}
+@container (min-width:600px){
+ #desk .quantum-home .grid button{display:grid;grid-template-columns:2em 1fr;gap:.6em .4em;text-align:left;font-weight:600;padding:1.35em 1.15em;border:1px solid #ffffff0d;border-radius:14px}
+ #desk .quantum-home .grid small{display:block;grid-column:1/-1;font-weight:400;opacity:.78;font-size:.88em}
+ #desk .quantum-home .grid{gap:.85em}
+ #desk .center-tabs button{padding:1em}
+ #desk .welcome{padding-block:2.6em}
+ #desk .welcome b{font-size:1.65em}
+ #desk .workspace header{padding:.55em 1em}
+ #desk[data-theme="3"] .launcher button{padding:.75em}
+ #desk[data-theme="3"] .launcher input{padding:1em}
+ #desk .shell-panel .notifications div span{font-size:1.35em}
+}
+@container (max-width:500px){
+ #desk[data-theme="3"] .launcher small{font-size:8px}
+ #desk[data-theme="3"] .launcher button{font-size:10px}
+ #desk[data-theme="3"] .taskbar .tasks{padding:0}
+ #desk[data-theme="1"] .taskbar .now-playing,#desk[data-theme="2"] .taskbar .now-playing{display:flex;font-size:8px}
+ #desk .serp-dock button{padding:.24em}
+ #desk .shell-widgets .ambient{bottom:26%;gap:.2em}
+ #desk .shell-widgets .atmosphere{bottom:2%}
+ #desk .launcher button{scroll-margin-bottom:30px}
+}
+#desk .tasks{scrollbar-width:none;flex:1 1 auto;min-width:0;min-height:0}
+#desk .taskbar .now-playing{flex:0 1 24%}
+#desk .tasks::-webkit-scrollbar{display:none}
+#desk .tasks button{flex:none}
+#desk[data-theme="3"] .tasks{padding-top:0}
+#desk[data-theme="3"] .launcher input{margin:0}
+#desk[data-theme="2"] .shell-panel{padding-bottom:.55em}
+#desk[data-theme="2"] .power-mode{flex:none;margin-right:calc(2 * var(--bar));min-width:0}
+@container (max-width:500px){
+ #desk .taskbar .tasks svg{width:1.25em;height:1.25em}
+ #desk[data-theme="2"] .shell-panel .notifications div{margin:0}
+ #desk[data-theme="2"] .shell-panel .power-mode{font-size:10px;padding:.4em}
+ #desk[data-theme="2"] .shell-panel input{flex:none;height:14px}
+ #desk .launcher button{flex:none}
 }

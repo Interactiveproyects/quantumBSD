@@ -50,7 +50,7 @@
 </script>
 <link rel="stylesheet" href="aero.css?v=open35">
 <link rel="icon" type="image/png" href="assets/quantum.png">
-<link rel="stylesheet" href="demo.css?v=38">
+<link rel="stylesheet" href="demo.css?v=39">
 </head>
 <body>
 <div class="landscape-track" aria-hidden="true">
@@ -501,7 +501,11 @@ function showDesktop(index) {
   current = (index + desktops.length) % desktops.length;
   const image = desktops[current].querySelector('img');
   preview.src = image.src;
-  document.querySelector('#desk').dataset.theme = current;
+  const demo = document.querySelector('#desk');
+  if (demo.dataset.theme !== String(current)) {
+    demo.dataset.theme = current;
+    demo.dispatchEvent(new Event('shellchange'));
+  }
   preview.alt = image.alt;
   document.querySelector('#desktop-name').textContent = dots.children[current].ariaLabel;
   [...dots.children].forEach((dot, i) => dot.setAttribute('aria-pressed', String(current === i)));
@@ -695,6 +699,6 @@ document.addEventListener('keydown', event => {
 });
 </script>
 <dialog id="expanded" aria-label="Escritorio ampliado"></dialog>
-<script src="demo.js?v=38"></script>
+<script src="demo.js?v=39"></script>
 </body>
 </html>
