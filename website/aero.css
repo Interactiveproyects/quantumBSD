@@ -34,7 +34,7 @@ main,.footer{padding-left:68px}
 .nav-links a,#music,.menu,.brand{display:grid;justify-items:center;align-content:center;gap:3px;width:72px;height:59px;border:0;border-radius:19px;background:none;font-size:11px;font-weight:650;color:#00385d;text-shadow:0 1px #fff9}
 .nav-links a:hover,.nav-links a[aria-current],#music:hover,.menu:hover,.brand:hover{background:linear-gradient(#fff,#ffffff55);text-decoration:none;box-shadow:0 2px 5px #00428826}
 .nav svg{filter:drop-shadow(0 1px 0 white)}
-.brand svg{width:46px;height:46px;padding:7px;color:white;filter:none;background:radial-gradient(circle at 34% 18%,#c5fbff,#389ce5 34%,#1745ae 68%,#71edff);border-radius:50%;box-shadow:inset 0 1px 4px #fff,0 2px 5px #154c90}
+.brand img{width:56px;height:56px;object-fit:contain}
 #music{order:3;border-top:1px solid #fffa;border-radius:0 0 20px 20px}
 .menu{display:none}
 .hero{min-height:100svh;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3vh 0 4vh;color:white;text-shadow:0 2px 6px #00407a99}
