@@ -1,8 +1,9 @@
 *{box-sizing:border-box}
 :root{color-scheme:light;scroll-behavior:smooth;scroll-padding-top:24px}
-body{margin:0;background:#0b8ccd;color:#063452;font:16px/1.55 "Segoe UI",system-ui,sans-serif;isolation:isolate}
+body{margin:0;background:#0b8ccd;color:#063452;font:16px/1.55 "Segoe UI",system-ui,sans-serif}
 .sky,.bubbles{position:fixed;inset:0;pointer-events:none}
-.sky{z-index:-1;background:linear-gradient(#00367844,transparent 64%),url(assets/laguna.webp) center/cover}
+:root{--scene:linear-gradient(#00367844,transparent 64%),url(assets/laguna.webp) var(--scene-x,50%) center/cover}
+.sky{z-index:-1;background:var(--scene)}
 .bubbles{overflow:hidden;z-index:30}
 .bubbles i{position:absolute;top:0;aspect-ratio:1;border-radius:50%;border:1px solid #fff9;opacity:.56;
  background:radial-gradient(ellipse at 28% 19%,white 0 2%,transparent 11%),radial-gradient(circle at 55% 43%,transparent 52%,#fff7 66%,#00ade955 73%);
@@ -14,7 +15,7 @@ body{margin:0;background:#0b8ccd;color:#063452;font:16px/1.55 "Segoe UI",system-
   75%{transform:translate(calc(-1 * var(--drift)),15vh)}
   to{transform:translate(0,-100px)}
 }
-a{color:#005481;text-decoration:none}
+a{color:#00365c;text-decoration:none}
 a:hover{text-decoration:underline}
 button{cursor:pointer;font:inherit;color:inherit}
 a:focus-visible,button:focus-visible{outline:3px solid #ffcf35;outline-offset:3px}
@@ -26,9 +27,23 @@ h3{font-size:21px}
 .wrap{width:min(1100px,calc(100% - 156px));margin-inline:auto}
 main,.footer{padding-left:68px}
 .site-header{position:fixed;left:19px;top:50%;transform:translateY(-50%);z-index:20;max-height:95dvh;overflow:auto;border-radius:35px}
-.site-header,.selector,.section,.facts,.footer .wrap{
- border:1px solid #fff9;background:linear-gradient(120deg,#ffffff94,#d9f7ff69);
- backdrop-filter:blur(20px) saturate(140%);box-shadow:inset 0 1px 2px white,0 8px 28px #003f7433}
+:root{--glass:linear-gradient(120deg,#ffffff94,#d9f7ff69)}
+.site-header,.selector,.section,.facts,.footer .wrap,.nav-links{
+ border:1px solid #fffc;box-shadow:inset 0 1px 2px white,0 8px 28px #003f7433}
+.site-header,.selector,.nav-links{
+ background:var(--glass);
+ -webkit-backdrop-filter:blur(20px) saturate(140%);
+ backdrop-filter:blur(20px) saturate(140%)}
+/* Keep the scenery aligned with the viewport through each frosted panel. */
+.section,.facts,.footer .wrap{
+ position:relative;isolation:isolate;clip-path:inset(0 round 28px)}
+.section::before,.facts::before,.footer .wrap::before{
+ content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+ background:var(--glass),var(--scene);
+ filter:blur(18px) saturate(130%);transform:scale(1.08)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .site-header,.nav-links{background:#d3f2fff2}
+}
 .nav,.nav-links{display:flex;flex-direction:column;align-items:center;gap:6px}
 .nav{padding:10px 7px;width:86px}
 .nav-links a,#music,.menu,.brand{display:grid;justify-items:center;align-content:center;gap:3px;width:72px;height:59px;border:0;border-radius:19px;background:none;font-size:11px;font-weight:650;color:#00385d;text-shadow:0 1px #fff9}
@@ -59,10 +74,10 @@ h1 span{font-weight:300}
 .dots button{padding:7px 5px;border:0;background:none}
 .dots button:before{content:"";display:block;width:8px;height:8px;background:#ffffff70;border-radius:50%}
 .dots button[aria-pressed=true]:before{background:white;box-shadow:0 0 8px #afffff}
-.facts,.section,.footer .wrap{background:linear-gradient(135deg,#ffffffef,#e7faffde);border-radius:28px;padding:clamp(24px,4vw,54px);margin-bottom:26px}
+.facts,.section,.footer .wrap{color:#032942;border-radius:28px;padding:clamp(24px,4vw,54px);margin-bottom:26px}
 .facts{display:grid;grid-template-columns:repeat(3,1fr);padding:22px;text-align:center}
 .facts strong,.clips strong{display:block;font-size:19px}
-.facts span,.small,figcaption{font-size:14px;color:#315369}
+.facts span,.small,figcaption{font-size:14px;color:#103853}
 .section-intro{max-width:760px;margin-bottom:28px}
 .two,.gallery,.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}
 .card,.faq article{border-top:1px solid #79b6cc70;padding-top:20px}
@@ -76,6 +91,7 @@ figcaption{padding:14px 4px 0}
 .credit{max-width:520px;margin:30px auto 0;border-radius:20px}
 .footer .wrap{text-align:center;padding:20px;font-size:14px}
 .footer a{margin:0 8px}
+@media(min-width:781px){.nav-links{border:none;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(max-width:780px){
   :root{scroll-padding-bottom:100px}
   body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
@@ -84,12 +100,20 @@ figcaption{padding:14px 4px 0}
   .site-header{left:50%;top:auto;bottom:calc(9px + env(safe-area-inset-bottom));overflow:visible;transform:translateX(-50%);width:min(94%,430px)}
   .nav{width:100%;flex-direction:row;padding:4px 10px;justify-content:space-between}
   .menu{display:grid;order:4;font-size:14px}
-  .site-header{background:linear-gradient(#ffffffec,#c6f3ffe6)}
   #music{border:none}
-  .nav-links{position:absolute;bottom:calc(100% + 9px);left:0;width:100%;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;padding:12px;border-radius:24px;background:#edfcfffa;max-height:60dvh;overflow:auto}
+  .site-header,.nav-links{background:linear-gradient(140deg,#efffffaa,#a9e5f599)}
+  .nav::before,.nav-links::before{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+    border-radius:inherit;background:var(--glass),var(--scene);
+    background-position:center,center 82%;background-size:cover,100vw 100dvh;
+    opacity:.91;filter:blur(9px);clip-path:inset(0 round 24px)}
+  .nav{border-radius:inherit}
+  .nav-links::before{background-position:center,center 65%}
+  .section,.facts,.footer .wrap{clip-path:inset(0 round 20px)}
+  .nav-links{position:absolute;bottom:calc(100% + 9px);left:0;width:100%;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;padding:12px;border-radius:24px;isolation:isolate;max-height:60dvh;overflow:auto}
   .menu[aria-expanded=false]+nav{display:none}
   .hero{min-height:100svh;padding:34px 0 120px;justify-content:center}
-  .sky{background-position:45% center}
+  :root{--scene-x:45%}
   h1{font-size:12.7vw}
   .version{font-size:11px}
   .lead{max-width:310px;font-size:16px;line-height:1.4}
