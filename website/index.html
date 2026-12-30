@@ -282,6 +282,73 @@
 </main>
 <footer class="footer"><div class="wrap"><p>QuantumBSD · Telmo e Interactive Proyects · Proyecto basado en FreeBSD.</p><p><a href="https://github.com/Interactiveproyects/quantumBSD">Código fuente</a><a href="https://sourceforge.net/projects/quantumbsd/">SourceForge</a><a href="https://github.com/Interactiveproyects/quantumbsd-updates">Actualizaciones</a></p></div></footer>
 <script>
+const lotus = document.querySelector('#lotus');
+const music = document.querySelector('#music');
+const videos = [...document.querySelectorAll('.clips video')];
+let musicEnabled = true;
+let awaitingGesture = true;
+lotus.volume = 0.32;
+
+function renderMusic() {
+  const active = musicEnabled && !awaitingGesture;
+  music.querySelector('span').textContent = active ? 'Pausar' : 'Música';
+  music.setAttribute('aria-pressed', String(active));
+  music.setAttribute('aria-label', active ? 'Pausar música de fondo' : 'Activar música de fondo');
+}
+
+function updateMusic() {
+  if (!musicEnabled || videos.some(video => !video.paused)) {
+    lotus.autoplay = false;
+    lotus.pause();
+  } else {
+    const playback = lotus.play();
+    if (playback) playback.catch(error => {
+      if (error.name === 'AbortError' || !lotus.paused) return;
+      awaitingGesture = true;
+      renderMusic();
+    });
+  }
+  renderMusic();
+}
+
+lotus.addEventListener('playing', () => {
+  awaitingGesture = false;
+  renderMusic();
+});
+music.onclick = () => {
+  musicEnabled = awaitingGesture || !musicEnabled;
+  updateMusic();
+};
+
+// Retry blocked autoplay during a user gesture, respecting manual pauses.
+function startOnInteraction(event) {
+  if (!musicEnabled || !awaitingGesture || !event.isTrusted) return;
+  if (event.target.closest('#music, video')) return;
+  if (event.type === 'pointerup' && event.button !== 0) return;
+  if (event.type === 'keydown' && (event.repeat || event.ctrlKey || event.metaKey || event.altKey)) return;
+  updateMusic();
+}
+for (const type of ['click', 'touchend', 'pointerup', 'keydown']) {
+  document.addEventListener(type, startOnInteraction, { passive: true });
+}
+for (const video of videos) {
+  video.onplay = () => {
+    videos.forEach(other => { if (other !== video) other.pause(); });
+    updateMusic();
+  };
+  video.onpause = updateMusic;
+}
+updateMusic();
+
+function retryVisibleAutoplay() {
+  if (!document.hidden && musicEnabled && awaitingGesture && lotus.paused) updateMusic();
+}
+document.addEventListener('visibilitychange', retryVisibleAutoplay);
+window.addEventListener('pageshow', event => {
+  if (event.persisted) retryVisibleAutoplay();
+});
+</script>
+<script>
 const landscape = document.querySelector('.sky video');
 const portrait = matchMedia('(max-aspect-ratio: 4/5)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -346,61 +413,6 @@ for (let i = 0; i < 26; i++) {
   bubble.style.setProperty('--drift', (i % 2 ? -1 : 1) * (22 + i % 5 * 8) + 'px');
   bubbles.append(bubble);
 }
-const lotus = document.querySelector('#lotus');
-const music = document.querySelector('#music');
-const videos = [...document.querySelectorAll('.clips video')];
-let musicEnabled = true;
-let awaitingGesture = true;
-lotus.volume = 0.32;
-
-function renderMusic() {
-  const active = musicEnabled && !awaitingGesture;
-  music.querySelector('span').textContent = active ? 'Pausar' : 'Música';
-  music.setAttribute('aria-pressed', String(active));
-  music.setAttribute('aria-label', active ? 'Pausar música de fondo' : 'Activar música de fondo');
-}
-
-function updateMusic() {
-  if (!musicEnabled || videos.some(video => !video.paused)) {
-    lotus.autoplay = false;
-    lotus.pause();
-  } else {
-    lotus.play().catch(error => {
-      if (error.name === 'AbortError' || !lotus.paused) return;
-      awaitingGesture = true;
-      renderMusic();
-    });
-  }
-  renderMusic();
-}
-
-lotus.addEventListener('playing', () => {
-  awaitingGesture = false;
-  renderMusic();
-});
-music.onclick = () => {
-  musicEnabled = awaitingGesture || !musicEnabled;
-  updateMusic();
-};
-
-// Retry blocked autoplay during a user gesture, respecting manual pauses.
-function startOnInteraction(event) {
-  if (!musicEnabled || !awaitingGesture || !event.isTrusted) return;
-  if (event.target.closest('#music, video')) return;
-  if (event.type === 'keydown' && (event.repeat || event.ctrlKey || event.metaKey || event.altKey)) return;
-  updateMusic();
-}
-for (const type of ['click', 'touchend', 'keydown']) {
-  document.addEventListener(type, startOnInteraction, { passive: true });
-}
-for (const video of videos) {
-  video.onplay = () => {
-    videos.forEach(other => { if (other !== video) other.pause(); });
-    updateMusic();
-  };
-  video.onpause = updateMusic;
-}
-updateMusic();
 const navigation = document.querySelector('#navigation');
 const menu = document.createElement('button');
 menu.className = 'menu';
