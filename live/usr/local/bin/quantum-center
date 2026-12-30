@@ -31,7 +31,7 @@ except ImportError:          # sin el módulo de idiomas: en español
         return s
 
 
-VERSION = "2.0"
+VERSION = "2.9"
 CODENAME = _("Pulsar")
 LIVE = Path("/etc/quantumbsd-live").exists()
 SHARE = Path(os.environ.get("QUANTUM_SHARE", "/usr/local/share/quantum"))

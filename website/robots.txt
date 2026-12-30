@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://quantumbsd.sourceforge.io/sitemap.xml

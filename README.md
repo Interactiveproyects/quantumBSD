@@ -1,6 +1,8 @@
 # QuantumBSD
 
-QuantumBSD es una distribución de escritorio basada en FreeBSD para equipos amd64.
+QuantumBSD es una distribución de escritorio de código abierto basada en FreeBSD 15.1-RELEASE para equipos amd64. La versión actual es **QuantumBSD 2.9 Pulsar RC**. El proyecto se desarrolla en colaboración entre Telmo e Interactive Proyects.
+
+Incluye interfaces Winztum, Materium, Serpantium, Caelestial, Lunarium, Nimbus y Aurora, un medio Live con instalador, Centro Quantum y actualizaciones firmadas. La compatibilidad de hardware y aplicaciones depende de los controladores y de cada aplicación.
 
 **[Descargar la ISO oficial en SourceForge](https://sourceforge.net/projects/quantumbsd/)** · [Sitio del proyecto](https://quantumbsd.sourceforge.io/)
 

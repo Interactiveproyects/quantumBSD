@@ -1,0 +1,12 @@
+# QuantumBSD
+
+QuantumBSD is a free, open-source desktop operating system distribution based on FreeBSD 15.1-RELEASE for amd64 (x86-64) computers. QuantumBSD 2.9 Pulsar is the release candidate of the project developed in collaboration by Telmo and Interactive Proyects.
+
+## Official sources
+- [Official website](https://quantumbsd.sourceforge.io/)
+- [QuantumBSD SourceForge project and downloads](https://sourceforge.net/projects/quantumbsd/)
+- [Source code and project license](https://github.com/Interactiveproyects/quantumBSD)
+- [Signed desktop update channel](https://github.com/Interactiveproyects/quantumbsd-updates)
+
+## Features
+QuantumBSD includes a graphical desktop with selectable shell forms, the Quantum Center, a software store, a Live environment, installer and recovery tools. Its desktop forms include Winztum, Materium, Serpantium, Caelestial, Lunarium, Nimbus and Aurora. Hardware and application support depend on FreeBSD drivers and the relevant compatibility layer.

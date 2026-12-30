@@ -12,7 +12,7 @@ import tempfile
 PKG = "/usr/local/sbin/pkg-static"
 NAME = "quantum-game-bar"
 VERSION_FILE = Path("usr/local/share/quantum/game-bar-version")
-TOOLS = {"usr/local/libexec/quantum-bsd/network", "usr/local/bin/quantum-theme", "usr/local/bin/quantum-optimize", "usr/local/bin/quantum-clima", "usr/local/share/applications/quantum-clima.desktop", "usr/local/bin/quantum-aero-network"}
+TOOLS = {"usr/local/share/quantum/os-release", "usr/local/libexec/quantum-bsd/network", "usr/local/bin/quantum-theme", "usr/local/bin/quantum-optimize", "usr/local/bin/quantum-clima", "usr/local/share/applications/quantum-clima.desktop", "usr/local/bin/quantum-aero-network"}
 # Full native Plasma requires the platform image and its system libraries.
 ISO_ONLY = {
     "usr/local/bin/quantum-aeroshell-session",

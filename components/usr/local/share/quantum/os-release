@@ -1,0 +1,11 @@
+NAME=QuantumBSD
+PRETTY_NAME="QuantumBSD 2.9 Pulsar RC"
+ID=quantumbsd
+ID_LIKE=freebsd
+VERSION="2.9 (Pulsar RC)"
+VERSION_ID="2.9"
+VERSION_CODENAME=pulsar
+BUILD_ID=rc
+HOME_URL="https://quantumbsd.sourceforge.io/"
+SUPPORT_URL="https://sourceforge.net/projects/quantumbsd/"
+BUG_REPORT_URL="https://github.com/Interactiveproyects/quantumBSD/issues"
