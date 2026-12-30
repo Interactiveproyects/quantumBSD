@@ -48,7 +48,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="aero.css?v=devices33">
+<link rel="stylesheet" href="aero.css?v=hinge34">
 <link rel="icon" type="image/png" href="assets/quantum.png">
 </head>
 <body>
@@ -227,13 +227,19 @@
   <path d="m15 18-6-6 6-6" />
 </svg></button>
 <div class="equipment" data-model="monitor">
-  <div class="monitor">
-    <img id="preview" src="assets/materium.jpg" width="1280" height="800" alt="Escritorio Materium con paneles y widgets" fetchpriority="high" draggable="false">
-    <div class="chin"></div>
+  <div class="assembly">
+    <div class="lid">
+      <div class="monitor"><img id="preview" src="assets/materium.jpg" width="1280" height="800" alt="Escritorio Materium con paneles y widgets" fetchpriority="high" draggable="false"></div>
+      <div class="lid-back" aria-hidden="true"></div>
+    </div>
+    <div class="chin" aria-hidden="true"></div>
+    <div class="keyboard" aria-hidden="true"></div>
+    <div class="base-edge" aria-hidden="true"></div>
   </div>
-  <div class="tower" aria-hidden="true"><i></i><i></i></div>
-  <div class="keyboard" aria-hidden="true"></div>
-  <div class="mini" aria-hidden="true"></div>
+  <div class="case" aria-hidden="true">
+    <div class="tower"><i></i><i></i><i></i></div>
+    <div class="ports"><i></i></div>
+  </div>
 </div>
 <button class="round" id="next" aria-label="Escritorio siguiente"><svg aria-hidden="true"
   class="lucide lucide-chevron-right"
@@ -499,9 +505,47 @@ document.querySelector('#next').onclick = () => showDesktop(current + 1);
 const equipment = document.querySelector('.equipment');
 const models = document.querySelector('.models');
 const choices = [...models.querySelectorAll('button')];
+const keyboard = equipment.querySelector('.keyboard');
+const keyRows = [
+  '              ', ' 1234567890-+ ', ' QWERTYUIOP[] ',
+  ' ASDFGHJKLÑ ', ' ZXCVBNM,.- ', '           '
+];
+for (const keys of keyRows) {
+  const row = document.createElement('span');
+  for (const label of keys) {
+    const key = document.createElement('i');
+    key.textContent = label;
+    row.append(key);
+  }
+  keyboard.append(row);
+}
+const lid = equipment.querySelector('.lid');
+let hingeAnimation;
+function animateHinge(model) {
+  const moving = hingeAnimation?.playState === 'running';
+  if (!moving && model !== 'laptop') return;
+  const initial = moving ? getComputedStyle(lid).transform : 'rotateX(0deg)';
+  hingeAnimation?.cancel();
+  if (reducedMotion.matches || !lid.animate) return;
+
+  // Start at the current angle even when the previous movement is interrupted.
+  const frames = [{transform: initial, easing: 'ease-in-out'}];
+  if (model === 'laptop') {
+    frames.push(
+      {transform: 'rotateX(-102deg)', offset: .31},
+      {transform: 'rotateX(-102deg)', offset: .49, easing: 'cubic-bezier(.32,0,.15,1)'},
+      {transform: 'rotateX(2deg)', offset: .91, easing: 'ease-in-out'}
+    );
+  }
+  frames.push({transform: 'rotateX(0deg)'});
+  hingeAnimation = lid.animate(frames, {duration: model === 'laptop' ? 1800 : 450});
+}
+reducedMotion.addEventListener('change', () => hingeAnimation?.cancel());
 function chooseModel(index) {
   const selected = choices[(index + choices.length) % choices.length];
+  if (equipment.dataset.model === selected.dataset.model) return;
   equipment.dataset.model = selected.dataset.model;
+  animateHinge(selected.dataset.model);
   for (const button of choices) {
     button.setAttribute('aria-pressed', String(button === selected));
   }
