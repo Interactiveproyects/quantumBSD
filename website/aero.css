@@ -125,7 +125,12 @@ figcaption{padding:14px 4px 0}
     background-size:100% 100lvh;
   }
   body{position:relative;isolation:isolate;background:transparent;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
-  .landscape-track{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+  /* Keep full-width decorative layers out of Safari's fixed toolbar sampling. */
+  .landscape-track,.bubble-track{position:absolute;inset:0;overflow:clip;pointer-events:none}
+  .landscape-track{z-index:-1}
+  .bubble-track{z-index:30}
+  .bubbles{position:absolute;bottom:auto;height:100vh;height:100lvh}
+  .section::before,.facts::before,.footer .wrap::before{position:absolute;inset:-36px;transform:none}
   .sky{
     position:absolute;bottom:auto;z-index:0;will-change:transform;
     height:calc(100vh + env(safe-area-inset-bottom,0px) + 2px);
@@ -133,11 +138,11 @@ figcaption{padding:14px 4px 0}
   }
   main,.footer{padding:0}
   .wrap{width:94%}
-  .site-header{left:50%;top:auto;bottom:calc(9px + env(safe-area-inset-bottom));overflow:visible;transform:translateX(-50%);width:min(94%,430px)}
+  .site-header{left:50%;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));overflow:visible;transform:translateX(-50%);width:min(94%,430px)}
   .nav{width:100%;flex-direction:row;padding:4px 10px;justify-content:space-between}
   .menu{display:grid;order:4;font-size:14px}
   #music{border:none}
-  .section,.facts,.footer .wrap{clip-path:inset(0 round 20px)}
+  .section,.facts,.footer .wrap{overflow:clip;clip-path:inset(0 round 20px)}
   .nav-links{position:absolute;bottom:calc(100% + 9px);left:0;width:100%;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;padding:12px;border-radius:24px;max-height:60dvh;overflow:clip}
   @media(max-height:270px){.nav-links{overflow-y:auto;overflow-x:hidden}}
   .menu[aria-expanded=false]+nav{display:none}
