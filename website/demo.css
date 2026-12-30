@@ -1,0 +1,72 @@
+#try-desktop,#desk{position:absolute;inset:3.25% 1.7% 2.63%;border-radius:1.4% 1.4% 0 0;overflow:hidden}
+#try-desktop{border:0;background:none;color:white;font-size:0}
+#try-desktop::after{content:"▶   Probar escritorio";position:absolute;bottom:12%;left:50%;transform:translateX(-50%);white-space:pre;padding:.55em 1.2em;border-radius:40px;font-size:clamp(12px,2.5cqw,16px);font-weight:600;background:#092138cf;backdrop-filter:blur(16px);border:1px solid #fff9;box-shadow:0 4px 15px #00172e66,inset 0 1px 3px #fff5}
+#try-desktop:hover::after{background:#006598}
+#expanded{border:0;padding:0;width:min(96vw,1500px);height:90dvh;max-width:none;max-height:none;border-radius:16px;background:#152236}
+#expanded::backdrop{background:#011329da;backdrop-filter:blur(12px)}
+body:has(#expanded[open]){overflow:hidden}
+#expanded #desk{inset:0;border-radius:0}
+#desk{container-type:inline-size;--bar:clamp(30px,7cqw,46px);--accent:#87daca;--paper:url(assets/cordillera.jpg);color:#fff;text-shadow:none;text-align:left;font:14px/1.35 system-ui;background:#102636 var(--paper) center/cover;isolation:isolate}
+#desk[data-theme="0"],#desk[data-theme="4"]{--paper:url(assets/ondas.jpg);--accent:#81ccff}
+#desk[data-theme="2"],#desk[data-theme="3"]{--paper:radial-gradient(ellipse at 85% 0,#493472,transparent 65%),linear-gradient(140deg,#261d44,#090e18);--accent:#bfa2ff}
+#desk [hidden]{display:none}
+#desk button{display:flex;align-items:center;justify-content:center;gap:.55em;border:none;border-radius:7px;padding:0 .55em;background:none;min-width:0}
+#desk button:hover,#desk button:focus-visible,#desk button[aria-expanded=true]{background:#ffffff26}
+#desk button:active{background:#ffffff40}
+#desk svg{width:1.55em;height:1.55em;flex:none}
+.taskbar,.launcher,.workspace article{background:#101822ec;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 5px 22px #0005,inset 0 0 0 1px #ffffff26}
+.taskbar,.tasks,.workspace header{display:flex;align-items:stretch}
+.taskbar{position:absolute;inset:auto 0 0;height:var(--bar);padding:2px;z-index:2}
+.tasks{flex:1;overflow:auto;scrollbar-width:none}
+#desk .taskbar button{min-width:calc(var(--bar) - 3px);padding:0;font-size:16px}
+.taskbar time{align-self:center;font-size:12px;margin:0 5px}
+.tasks button.running{box-shadow:inset 0 -2px var(--accent)}
+.tasks button.active{background:#fff2!important}
+#desk [data-action=menu]{background:url(assets/quantum.png) center/contain no-repeat}
+.workspace{position:absolute;inset:0 0 var(--bar);overflow:hidden;z-index:1}
+.launcher{position:absolute;bottom:var(--bar);left:0;z-index:3;width:min(310px,100%);max-height:calc(100% - var(--bar));overflow:auto;padding:10px;border-radius:12px 12px 0 0}
+.launcher strong{display:block;margin:4px 6px 10px}
+#desk .launcher button{width:100%;justify-content:start;height:38px}
+#desk:is([data-theme="1"],[data-theme="2"]) .taskbar{inset:0 0 auto}
+#desk:is([data-theme="1"],[data-theme="2"]) .workspace{inset:var(--bar) 0 0}
+#desk:is([data-theme="1"],[data-theme="2"]) .launcher{top:var(--bar);bottom:auto;border-radius:0 0 12px 12px}
+.workspace article{position:absolute;display:flex;flex-direction:column;overflow:hidden;border-radius:11px;width:72%;height:81%;color:white}
+.workspace article.full{inset:0!important;width:100%;height:100%;border-radius:0}
+.workspace header{cursor:move;touch-action:none;align-items:center;gap:4px;padding:3px 5px 3px 10px;background:#fff1;font-weight:600}
+.workspace header span{flex:1}
+#desk header button{width:30px;height:28px;font-size:16px}
+#desk header button:last-child:hover{background:#d73449}
+.workspace .app-body{padding:12px;overflow:auto;flex:1;min-height:0;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+#desk .app-body{margin:0;width:100%;color:inherit;text-align:left}
+#desk .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:6px}
+#desk .grid button{flex-direction:column;padding:7px;background:#ffffff0e;font-size:12px}
+#desk .grid button:hover{background:#ffffff24}
+#desk .grid svg{font-size:21px}
+#desk .grid img{width:100%;height:auto;border-radius:4px}
+#desk .photo{display:block;width:100%;height:100%;object-fit:contain}
+#desk textarea,#desk input{font:inherit;user-select:text;-webkit-user-select:text;border:none;color:white;padding:6px;background:#080f1699;width:100%;border-radius:4px}
+#desk textarea{height:100%;resize:none}
+#desk pre{white-space:pre-wrap;margin:0 0 5px;font:13px/1.45 monospace;color:var(--accent)}
+#desk .desktop-clock{pointer-events:none;position:absolute;right:5%;top:9%;text-align:right;font-size:clamp(20px,7cqw,68px);font-weight:300;line-height:1.1}
+.desktop-clock small{display:block;font-size:clamp(11px,2.4cqw,20px)}
+#desk .shortcut{margin:7px 0 0 4px;width:78px;flex-direction:column;font-size:11px;text-shadow:0 1px 4px black;gap:2px;padding:3px}
+.shortcut svg{font-size:18px}
+@media(prefers-reduced-motion:no-preference){.workspace article,.launcher{animation:desk-open .18s ease-out}}
+@keyframes desk-open{from{opacity:0;transform:scale(.94) translateY(5px)}}
+@container (max-width:380px){
+ .workspace article{width:100%;height:100%;inset:0!important;border-radius:0}
+ #desk .workspace header{cursor:default}
+ #desk .workspace header button[data-action=max]{display:none}
+ #desk input,#desk textarea{font-size:16px}
+ #desk .taskbar button{font-size:13px}
+ #desk .shortcut{margin-top:1px}
+}
+@container (max-width:300px){
+ #desk .shortcut{font-size:10px;padding:1px}
+ #desk .shortcut svg{font-size:14px}
+ .taskbar time{display:none}
+}
+@container (min-width:381px) and (max-width:650px){
+ .workspace article{width:79%;height:85%}
+ .workspace .app-body{padding:8px;font-size:12px}
+}

@@ -50,6 +50,7 @@
 </script>
 <link rel="stylesheet" href="aero.css?v=open35">
 <link rel="icon" type="image/png" href="assets/quantum.png">
+<link rel="stylesheet" href="demo.css?v=38">
 </head>
 <body>
 <div class="landscape-track" aria-hidden="true">
@@ -229,7 +230,20 @@
 <div class="equipment" data-model="monitor">
   <div class="assembly">
     <div class="lid">
-      <div class="monitor"><img id="preview" src="assets/materium.jpg" width="1280" height="800" alt="Escritorio Materium con paneles y widgets" fetchpriority="high" draggable="false"></div>
+      <div class="monitor"><img id="preview" src="assets/materium.jpg" width="1280" height="800" alt="Escritorio Materium con paneles y widgets" fetchpriority="high" draggable="false">
+        <button id="try-desktop" hidden>Probar escritorio</button>
+        <div id="desk" hidden aria-label="Demo interactiva de QuantumBSD" role="region">
+          <div class="workspace"></div>
+          <div class="taskbar">
+            <button data-action="menu" aria-label="Aplicaciones" aria-expanded="false"></button>
+            <div class="tasks"></div>
+            <time></time>
+            <button data-action="expand" aria-label="Ampliar">⛶</button>
+            <button data-action="exit" aria-label="Salir de la demo">×</button>
+          </div>
+          <div class="launcher" hidden></div>
+        </div>
+      </div>
       <div class="lid-back" aria-hidden="true"></div>
     </div>
     <div class="chin" aria-hidden="true"></div>
@@ -487,6 +501,7 @@ function showDesktop(index) {
   current = (index + desktops.length) % desktops.length;
   const image = desktops[current].querySelector('img');
   preview.src = image.src;
+  document.querySelector('#desk').dataset.theme = current;
   preview.alt = image.alt;
   document.querySelector('#desktop-name').textContent = dots.children[current].ariaLabel;
   [...dots.children].forEach((dot, i) => dot.setAttribute('aria-pressed', String(current === i)));
@@ -600,6 +615,7 @@ choices.forEach((button, index) => {
 // the control underneath switch the hardware while keeping the screen.
 let gesture;
 function startSwipe(event) {
+  if (event.target.closest('#desk')) return;
   if (!event.isPrimary || event.button !== 0) return;
   swiped = false;
   const bounds = preview.getBoundingClientRect();
@@ -678,5 +694,7 @@ document.addEventListener('keydown', event => {
   }
 });
 </script>
+<dialog id="expanded" aria-label="Escritorio ampliado"></dialog>
+<script src="demo.js?v=38"></script>
 </body>
 </html>
