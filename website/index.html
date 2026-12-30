@@ -401,6 +401,17 @@ window.addEventListener('pageshow', event => {
 <script>
 const landscape = document.querySelector('.sky video');
 const bubbles = document.querySelector('.bubbles');
+// Measure only on layout changes. The browser handles every scroll frame.
+if (CSS.supports('animation-timeline: scroll(root block)')) {
+  const page = document.documentElement;
+  function measureScrollDistance() {
+    const distance = Math.max(0, page.scrollHeight - page.clientHeight);
+    page.style.setProperty('--scroll-distance', distance + 'px');
+  }
+  new ResizeObserver(measureScrollDistance).observe(document.body);
+  window.addEventListener('resize', measureScrollDistance);
+  measureScrollDistance();
+}
 const portrait = matchMedia('(max-aspect-ratio: 4/5)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 landscape.muted = true;
