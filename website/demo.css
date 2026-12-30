@@ -6,7 +6,7 @@
 #expanded::backdrop{background:#011329da;backdrop-filter:blur(12px)}
 body:has(#expanded[open]){overflow:hidden}
 #expanded #desk{inset:0;border-radius:0}
-#desk{container-type:inline-size;--bar:clamp(30px,7cqw,46px);--accent:#87daca;--paper:url(assets/cordillera.jpg);color:#fff;text-shadow:none;text-align:left;font:14px/1.35 system-ui;background:#102636 var(--paper) center/cover;isolation:isolate}
+#desk{container-name:desktop;container-type:inline-size;--bar:clamp(30px,7cqw,46px);--accent:#87daca;--paper:url(assets/cordillera.jpg);color:#fff;text-shadow:none;text-align:left;font:14px/1.35 system-ui;background:#102636 var(--paper) center/cover;isolation:isolate}
 #desk[data-theme="0"],#desk[data-theme="4"]{--paper:url(assets/ondas.jpg);--accent:#81ccff}
 #desk [hidden]{display:none!important}
 #desk button{display:flex;align-items:center;justify-content:center;gap:.55em;border:none;border-radius:7px;padding:0 .55em;background:none;min-width:0}
@@ -47,9 +47,7 @@ body:has(#expanded[open]){overflow:hidden}
 #desk pre{white-space:pre-wrap;margin:0 0 5px;font:13px/1.45 monospace;color:var(--accent)}
 #desk .shortcut{margin:7px 0 0 4px;width:78px;flex-direction:column;font-size:11px;text-shadow:0 1px 4px black;gap:2px;padding:3px}
 .shortcut svg{font-size:18px}
-@media(prefers-reduced-motion:no-preference){.workspace article,.launcher{animation:desk-open .18s ease-out}}
-@keyframes desk-open{from{opacity:0;transform:scale(.94) translateY(5px)}}
-@container (max-width:380px){
+@container desktop (max-width:380px){
  .workspace article{width:100%;height:100%;inset:0!important;border-radius:0}
  #desk .workspace header{cursor:default}
  #desk .workspace header button[data-action=max]{display:none}
@@ -295,4 +293,93 @@ body:has(#expanded[open]){overflow:hidden}
  #desk[data-theme="2"] .shell-panel .power-mode{font-size:10px;padding:.4em}
  #desk[data-theme="2"] .shell-panel input{flex:none;height:14px}
  #desk .launcher button{flex:none}
+}
+
+/* App surfaces follow their own window width, including in the embedded view. */
+#desk article{container-type:inline-size;transform-origin:center}
+#desk article[inert],#desk [inert]{pointer-events:none}
+#desk .workspace .app-body{font-size:clamp(10px,2.3cqw,15px);line-height:1.4;user-select:text;-webkit-user-select:text}
+#desk .app-body button{user-select:none}
+#desk .app-body h3{margin:.5em 0;font-size:1.45em}
+#desk .app-body a{color:var(--accent)}
+#desk .app-body button[aria-pressed=true]{background:#6152de;color:white;box-shadow:inset 0 0 0 1px #fff3}
+#desk .sticky-note{overflow:hidden;overflow-wrap:anywhere;white-space:pre-line;text-shadow:none;text-align:left;font-size:1em}
+#desk .workspace article .quantum-home{display:grid;grid-template:100% / 25% 1fr;overflow:hidden;padding:0}
+#desk .center-tabs{grid-row:auto;overflow:auto;scrollbar-width:none}
+#desk .center-tabs button{white-space:nowrap;font-size:.86em;padding:.78em .6em;background:transparent}
+#desk .center-tabs button[aria-pressed=true]{background:#6955f6}
+#desk .center-tabs:before{content:"QuantumBSD";display:block;padding:1em 0 1.4em 2.1em;background:url(assets/quantum.png) left 42%/1.8em auto no-repeat;font-weight:bold;font-size:.95em}
+#desk .center-page{overflow:auto;min-width:0;scrollbar-width:thin}
+#desk .center-page>:is(p,h3,strong){display:block;margin:1em}
+#desk[data-theme="0"] .workspace article .quantum-home{grid-template:auto minmax(0,1fr)/100%}
+#desk[data-theme="0"] .center-tabs{padding:.4em;flex-wrap:nowrap}
+#desk[data-theme="0"] .center-tabs:before{display:none}
+#desk[data-theme="0"] .center-tabs button{width:auto;flex:auto;min-width:max-content;font-size:.8em;padding:.38em .85em}
+#desk[data-theme="0"] .center-tabs button[aria-pressed=true]{background:linear-gradient(#8ce0f9,#318ec8)}
+#desk .workspace article[data-app=settings] .app-body,#desk .workspace article[data-app=files] .app-body{display:grid;grid-template-columns:27% 1fr;grid-template-rows:100%;background:#15131f;padding:0;overflow:hidden}
+#desk .places{background:#100f19;padding:.65em;overflow:auto}
+#desk .places button{padding:.7em .45em;justify-content:flex-start;white-space:normal;text-align:left;width:100%;font-size:.91em}
+#desk .places button[aria-pressed=true]{background:#38364d}
+.style-page,.file-view{padding:.7em;overflow:auto;min-width:0}
+#desk .style-hero{display:flex;justify-content:space-between;width:100%;text-align:left;padding:1em;background:linear-gradient(125deg,#242032,#191928);border-radius:1em;font-size:.83em}
+#desk .style-hero b{display:block;font-size:1.7em;margin:.4em 0}
+#desk .style-hero img{width:43%;height:auto;border-radius:4px}
+#desk .app-body :is(.style-page,.file-view) .grid{grid-template-columns:repeat(auto-fit,minmax(min(78px,43%),1fr));margin:.7em 0}
+#desk .app-body :is(.style-page,.file-view) .grid button{font-size:.88em;overflow-wrap:anywhere}
+#desk article[data-app=files] .app-body{grid-template-rows:auto 1fr!important;background:#1c202a!important}
+.file-path{grid-column:1/-1;display:flex;align-items:center;gap:.6em;padding:.25em .5em;background:#303442}
+#desk .file-path button{font-size:1.4em;background:#ffffff0c}
+#desk article[data-app=notes] .app-body{display:flex;flex-direction:column;background:#181522;padding:.8em}
+.note-tools,.weather-tools,.play-controls{display:flex;align-items:center;gap:.6em}
+.note-tools{margin-bottom:.7em;color:var(--accent)}
+.note-tools output,.weather-tools small{margin-left:auto}
+#desk article textarea{font:inherit;line-height:1.65;flex:1;min-height:0;padding:.6em;background:#ffffff05}
+#desk article[data-app=term] .app-body{background:#090c14;color:#c3f6ce;font:clamp(12px,2.4cqw,16px)/1.6 monospace;cursor:text}
+#desk article[data-app=term] pre,#desk article[data-app=term] input{background:transparent;font:inherit;padding:0;color:inherit}
+#desk article[data-app=term] input:focus{outline:none;border-bottom:1px solid #acd7af44}
+#desk article[data-app=weather] .app-body{background:#0c191b;color:#eff8f3;--mint:#ace5cd;padding:.85em}
+.weather-tools{margin-bottom:.8em}
+#desk .weather-tools button{padding:.35em .65em;background:#1b3932}
+#desk .weather-tools button[aria-pressed=true]{background:var(--mint);color:#153128}
+.forecast{display:grid;gap:.65em;font-size:.89em}
+.forecast b,.conditions span{display:block}
+.forecast :is(.conditions,.metrics>div,section){padding:.85em;background:#162b2a;border:1px solid #36584f;border-radius:.9em}
+.forecast .conditions{background:#19372f;padding:1.2em}
+.conditions b{font-size:1.85em}
+.conditions span{font-size:2.9em;font-weight:300}
+.metrics,.forecast-columns,.hourly{display:grid;gap:.45em;grid-template-columns:repeat(4,1fr)}
+.metrics b{font-size:1.2em}
+.forecast-columns{grid-template-columns:1fr 1fr}
+.forecast-columns section{min-width:0}
+.hourly{grid-template-columns:repeat(3,1fr);margin-top:.5em}
+.hourly div{background:#fff1;padding:.5em;text-align:center;border-radius:.6em}
+.daily div{display:flex;align-items:center;gap:.4em;line-height:2.2}
+.daily span{width:2.2em}
+.daily meter{width:20%;flex:1}
+.daily meter::-webkit-meter-optimum-value{background:#aeeed6}
+#desk article[data-app=audio] .app-body{display:flex;align-items:center;gap:5%;padding:5%;background:radial-gradient(ellipse at top left,#365251,#171325 65%)}
+.album{width:37%;aspect-ratio:1;border-radius:8%;background:url(assets/laguna.webp) center/cover;box-shadow:0 .8em 2em #0005;flex:none}
+.transport{flex:1;min-width:0}
+.transport b{display:block;font-size:1.55em;margin:.25em 0}
+.transport output{display:block;font-size:.85em}
+#desk .transport input{accent-color:var(--accent);padding:0}
+.play-controls{margin-top:.6em;justify-content:center}
+#desk .play-controls button{padding:.6em;background:#fff1;border-radius:50%}
+#desk .play-controls .track{background:var(--accent);color:#141423;width:3em;height:3em}
+@container (max-width:480px){
+ #desk .forecast-columns{grid-template-columns:1fr}
+ #desk .forecast{font-size:1em}
+ #desk .metrics{grid-template-columns:1fr 1fr}
+ #desk .center-tabs:before{font-size:.75em}
+ #desk .center-tabs button{white-space:normal;text-align:left}
+ #desk .quantum-home .grid button{font-size:.87em}
+ #desk .transport b{font-size:1.25em}
+ #desk .weather-tools{gap:.3em}
+}
+#desk .month-nav{display:flex;justify-content:space-between;margin:.35em auto}
+#desk .month-nav button{background:#ffffff0f;line-height:1.7;flex:1}
+#desk .month-nav button:hover{background:#ffffff28}
+#desk .center-tabs:before{white-space:nowrap}
+@container (max-width:310px){
+ #desk .center-tabs:before{content:"";background-size:2.5em;background-position:center}
 }

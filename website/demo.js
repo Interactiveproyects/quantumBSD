@@ -16,7 +16,8 @@
     files: ['Archivos','#ffd46a','M2 6h8l2 2h10v12H2Z M2 11h20',files],
     notes: ['Notas','#9ee4ff','M5 3h14v18H5Z M8 8h8 M8 12h8 M8 16h5',notes],
     term: ['Terminal','#9eeabd','M2 4h20v16H2Z M6 9l3 3-3 3 M12 15h5',terminal],
-    weather: ['Clima','#91dbff','M5 17a4 4 0 0 1 0-8 6 6 0 0 1 12 1 4 4 0 1 1 1 7Z',body=>{body.innerHTML='<img class="photo" src="assets/clima.jpg" alt="Clima de muestra en Buenos Aires, 24 grados">';}],
+    weather: ['Clima','#91dbff','M5 17a4 4 0 0 1 0-8 6 6 0 0 1 12 1 4 4 0 1 1 1 7Z',weather],
+    audio: ['Música','#c7b0ff','M9 17V5l11-2v12 M9 17a3 3 0 1 1-3-3h3 M20 15a3 3 0 1 1-3-3h3',audioPlayer],
     settings: ['Personalizar','#ff9dc6','M3 7h6m4 0h8M3 17h10m4 0h4 M9 4h4v6H9Z M13 14h4v6h-4Z',settings]
   };
   function button(parent,label,click,icon) {
@@ -34,7 +35,7 @@
     b.append(apps[id][0]);
     if (parent===launcher) {
       const detail=document.createElement('small');
-      detail.textContent={center:'Bienvenida y herramientas del sistema',files:'Capturas y documentos',notes:'Editor de texto',term:'Consola de demostración',weather:'Pronóstico de ejemplo',settings:'Escritorios y fondos'}[id];
+      detail.textContent={center:'Bienvenida y herramientas del sistema',files:'Capturas y documentos',notes:'Editor de texto',term:'Consola de demostración',weather:'Pronóstico de ejemplo',audio:'Reproductor de música',settings:'Escritorios y fondos'}[id];
       b.append(detail);
     }
     return b;
@@ -47,25 +48,110 @@
   }
   function center(body) {
     body.classList.add('quantum-home');
-    const tabs=document.createElement('div');
+    const tabs=document.createElement('div'), page=document.createElement('div');
     tabs.className='center-tabs';
-    for (const [label,id] of [['Inicio','center'],['Ajustes','settings'],['Archivos','files'],['Sistema','term']]) {
-      button(tabs,label,()=>openApp(id)).append(label);
+    page.className='center-page';
+    body.append(tabs,page);
+    const tips = {files:'Explorá las capturas de los cinco escritorios.',notes:'Escribí una nota durante esta sesión.',term:'Probá comandos en la terminal simulada.',settings:'Cambiá el aspecto del escritorio y las ventanas.',weather:'Consultá el pronóstico de ejemplo.',audio:'Controlá la música de la página.'};
+    function cards(ids) {
+      const row=grid(page);
+      for (const id of ids) {
+        const card=shortcut(row,id);
+        const info=document.createElement('small');
+        info.textContent=tips[id];
+        card.append(info);
+      }
     }
-    body.append(tabs);
-    const welcome=document.createElement('div');
-    welcome.className='welcome';
-    welcome.innerHTML='<b>Bienvenido a QuantumBSD</b><small>2.9 Pulsar · Demo web</small>';
-    body.append(welcome);
-    const row = grid(body);
-    const tips = {files:'Explorá las capturas de los cinco escritorios.',notes:'Escribí una nota durante esta sesión.',term:'Probá comandos en la terminal simulada.',settings:'Cambiá de interfaz y elegí tu fondo.',weather:'Consultá el pronóstico de ejemplo.'};
-    for (const id of ['settings','files','term','notes','weather']) {
-      const card=shortcut(row,id);
-      const info=document.createElement('small');
-      info.textContent=tips[id];
-      card.append(info);
+    const pages={
+      'Inicio':()=>{
+        page.innerHTML='<div class="welcome"><b>Bienvenido a QuantumBSD</b><small>2.9 Pulsar · Demo web</small></div><strong>Empieza por aquí</strong>';
+        cards(['settings','files','term','notes','weather','audio']);
+      },
+      'Tu perfil':()=>{
+        page.innerHTML='<h3>Tu perfil</h3><p>Invitado · '+dots.children[current].ariaLabel+'</p><p>Las notas y preferencias duran hasta que recargues esta página.</p>';
+        cards(['settings','notes']);
+      },
+      'Ajustes':()=>cards(['settings','audio','weather']),
+      'Vengo de Windows':()=>{
+        page.innerHTML='<h3>Vengo de Windows</h3><p>En Winztum, el átomo abre Inicio. En Archivos podés recorrer las carpetas de la demo. Personalizar te permite cambiar el escritorio.</p>';
+        cards(['files','settings']);
+      },
+      'Sistema':()=>{
+        page.innerHTML='<h3>QuantumBSD 2.9 Pulsar</h3><p>FreeBSD 15.1 · amd64</p><p>Estás en la demo web. La terminal simula los comandos y no modifica tu equipo.</p>';
+        cards(['term']);
+      },
+      'Comunidad':()=>{page.innerHTML='<h3>Comunidad</h3><p><a href="https://sourceforge.net/projects/quantumbsd/" target="_blank" rel="noopener">QuantumBSD en SourceForge ↗</a></p><p><a href="https://github.com/Interactiveproyects/quantumBSD" target="_blank" rel="noopener">Proyecto en GitHub ↗</a></p>';},
+      'Créditos':()=>{page.innerHTML='<h3>QuantumBSD</h3><p>Interactive Proyects × Telmo</p><p>Escritorios de la demo</p><p>'+[...dots.children].map(b=>b.ariaLabel).join(' · ')+'</p>';}
+    };
+    for (const [name,render] of Object.entries(pages)) {
+      const tab=button(tabs,name,()=>{
+        for (const b of tabs.children) b.setAttribute('aria-pressed',String(b===tab));
+        page.replaceChildren();
+        render();
+        page.scrollTop=0;
+      });
+      tab.append(name);
     }
+    tabs.firstChild.click();
   }
+  let fahrenheit=false;
+  // Forecast values from the original clima.py demo().
+  function weather(body) {
+    body.innerHTML='<div class="weather-tools"><b>☀ Clima</b><small>Demo · datos ficticios</small></div><div class="forecast"></div>';
+    const tools=body.firstChild, forecast=body.lastChild;
+    const units=['°C','°F'].map((unit,i)=>{
+      const b=button(tools,unit,()=>{fahrenheit=!!i;paint();});
+      b.append(unit);
+      return b;
+    });
+    const temperature=n=>(fahrenheit?Math.round(n*1.8+32):n)+'°';
+    function paint() {
+      units.forEach((b,i)=>b.setAttribute('aria-pressed',String(!!i===fahrenheit)));
+      forecast.innerHTML='<div class="conditions">Argentina<b>Buenos Aires</b><span>☀ '+temperature(24)+(fahrenheit?'F':'C')+'</span>Parcialmente nublado<br>Mín. '+temperature(17)+' · Máx. '+temperature(26)+'</div>'+
+        '<div class="metrics"><div>Sensación térmica<b>'+temperature(26)+'</b></div><div>Humedad<b>68 %</b></div><div>Viento<b>13 km/h</b></div><div>Prob. de lluvia<b>15 %</b></div></div>'+
+        '<div class="forecast-columns"><section><b>Próximas horas</b><div class="hourly"></div></section><section><b>Próximos 7 días</b><div class="daily"></div></section></div>';
+      const hourly=forecast.querySelector('.hourly');
+      [24,25,26,26,25,24,23,21,20,19,19,18].forEach((n,i)=>{
+        const item=document.createElement('div');
+        item.innerHTML=String((14+i)%24).padStart(2,'0')+':00<b>'+(i<6?'☀':'☾')+' '+temperature(n)+'</b>'+(i<5?5:15)+' %';
+        hourly.append(item);
+      });
+      const daily=forecast.querySelector('.daily');
+      [[17,26,15],[18,28,25],[19,27,65],[18,25,75],[17,26,25],[17,29,10],[19,30,5]].forEach(([lo,hi,rain],i)=>{
+        const day=new Date();
+        day.setDate(day.getDate()+i);
+        const item=document.createElement('div');
+        item.innerHTML='<span>'+(i?day.toLocaleDateString('es',{weekday:'short'}):'Hoy')+'</span>'+rain+'% '+temperature(lo)+'<meter min="0" max="15" value="'+(hi-lo)+'"></meter>'+temperature(hi);
+        daily.append(item);
+      });
+      const badge=widgets.querySelector('.atmosphere b');
+      if (badge) badge.textContent=temperature(24)+'　☀';
+    }
+    paint();
+  }
+  function audioPlayer(body) {
+    body.innerHTML='<div class="album"></div><div class="transport"><small>QuantumBSD · Música de fondo</small><b>Lotus waters</b><input type="range" aria-label="Posición" min="0" step="0.1"><output></output><div class="play-controls"></div></div>';
+    const controls=body.querySelector('.play-controls'), seek=body.querySelector('input');
+    widget('','Retroceder 10 segundos',()=>lotus.currentTime=Math.max(0,lotus.currentTime-10),'−10',controls);
+    widget('track','Reproducir o pausar',()=>music.click(),'',controls);
+    widget('','Avanzar 10 segundos',()=>lotus.currentTime=Math.min(lotus.duration||0,lotus.currentTime+10),'+10',controls);
+    seek.oninput=()=>{if (Number.isFinite(lotus.duration)) lotus.currentTime=Number(seek.value);};
+    syncTrack();
+    syncProgress();
+  }
+  function syncProgress() {
+    const win=windows.get('audio');
+    if (!win || win.hidden || desk.hidden) return;
+    const seek=win.querySelector('input');
+    const duration=Number.isFinite(lotus.duration)?lotus.duration:0;
+    const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+    seek.max=duration;
+    seek.value=lotus.currentTime;
+    win.querySelector('output').textContent=fmt(lotus.currentTime)+' / '+fmt(duration);
+  }
+  lotus.addEventListener('timeupdate',syncProgress);
+  lotus.addEventListener('loadedmetadata',syncProgress);
+
   function gallery(body,select) {
     const row = grid(body);
     desktops.forEach((figure,i)=>{
@@ -77,24 +163,50 @@
     });
   }
   function files(body) {
-    body.innerHTML = '<strong>Imágenes / Escritorios</strong>';
-    gallery(body,i=>{
-      const image = desktops[i].querySelector('img').cloneNode();
-      image.loading = 'eager';
-      image.className = 'photo';
+    function browse(folder) {
       body.replaceChildren();
-      button(body,'← Imágenes',()=>files(body)).append('← Imágenes');
-      body.append(image);
-    });
-    shortcut(grid(body),'notes').append(' · texto.txt');
+      const path=document.createElement('div');
+      path.className='file-path';
+      button(path,'Volver a Inicio',()=>browse('Inicio')).append('‹');
+      path.append('Inicio'+(folder==='Inicio'?'':'  /  '+folder));
+      const places=document.createElement('div');
+      places.className='places';
+      for (const name of ['Inicio','Imágenes','Documentos']) {
+        const b=button(places,name,()=>browse(name));
+        b.append(name);
+        b.setAttribute('aria-pressed',String(name===folder));
+      }
+      const view=document.createElement('div');
+      view.className='file-view';
+      body.append(path,places,view);
+      if (folder==='Inicio') {
+        const row=grid(view);
+        for (const name of ['Imágenes','Documentos']) button(row,name,()=>browse(name),'files').append(name);
+      }
+      if (folder==='Imágenes') gallery(view,i=>{
+        const image=desktops[i].querySelector('img').cloneNode();
+        image.loading='eager';
+        image.className='photo';
+        view.replaceChildren(image);
+        path.replaceChildren();
+        button(path,'Volver a Imágenes',()=>browse('Imágenes')).append('‹ Imágenes');
+        path.append(dots.children[i].ariaLabel+'.jpg');
+      });
+      if (folder!=='Imágenes') button(grid(view),'Abrir texto.txt',()=>openApp('notes'),'notes').append('texto.txt');
+    }
+    browse('Imágenes');
   }
   function notes(body) {
-    const pad = document.createElement('textarea');
-    pad.placeholder = 'Escribí acá…';
-    pad.setAttribute('aria-label','Nota temporal');
-    pad.value = note;
-    pad.oninput = ()=>{ note = pad.value; };
-    body.append(pad);
+    body.innerHTML='<div class="note-tools">✎　texto.txt <output></output></div><textarea aria-label="Nota temporal" placeholder="Escribí algo para no olvidarlo…"></textarea>';
+    const pad=body.lastChild;
+    pad.value=note;
+    pad.oninput=()=>{
+      note=pad.value;
+      body.querySelector('output').textContent=note.length+' caracteres';
+      const sticky=widgets.querySelector('.sticky-note');
+      if (sticky) sticky.textContent=note.slice(0,38)||'✎ Notas';
+    };
+    pad.oninput();
   }
   function terminal(body) {
     const commands = {
@@ -106,6 +218,7 @@
     };
     body.innerHTML = '<pre>Terminal simulada · Escribí help</pre><input aria-label="Comando" placeholder="$" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="160">';
     const output = body.firstChild, input = body.lastChild;
+    body.onclick = ()=>input.focus({preventScroll:true});
     input.onkeydown = event=>{
       if (event.key !== 'Enter') return;
       const cmd = input.value.trim();
@@ -117,27 +230,62 @@
     };
   }
   function settings(body) {
-    body.innerHTML = '<strong>Estilo del escritorio</strong>';
-    gallery(body,i=>{
+    const nav=document.createElement('div'), page=document.createElement('div');
+    nav.className='places';
+    page.className='style-page';
+    body.append(nav,page);
+    const styles=()=>gallery(page,i=>{
       papers.delete(i);
       desk.style.removeProperty('--paper');
       showDesktop(i);
+      if (!body.parentElement.hidden) select('Inicio');
     });
-    body.append('Fondo');
-    const row = grid(body);
-    for (const [name,file] of [['Cordillera','cordillera.jpg'],['Ondas','ondas.jpg'],['Laguna','laguna.webp']]) {
-      const b = button(row,name,()=>{papers.set(current,'url(assets/'+file+')');desk.style.setProperty('--paper',papers.get(current));});
-      const image = new Image();
-      image.src = 'assets/'+file;
-      image.alt = '';
-      b.append(image,name);
+    function wallpaper() {
+      const row=grid(page);
+      for (const [name,file] of [['Cordillera','cordillera.jpg'],['Ondas','ondas.jpg'],['Laguna','laguna.webp'],['Yami','yami.jpg'],['Órbita','orbita.png']]) {
+        const b=button(row,name,()=>{
+          papers.set(current,'url(assets/'+file+')');
+          desk.style.setProperty('--paper',papers.get(current));
+          for (const choice of row.children) choice.setAttribute('aria-pressed',String(choice===b));
+        });
+        const image=new Image();
+        image.src='assets/'+file;
+        image.alt='';
+        image.loading='lazy';
+        b.append(image,name);
+      }
     }
+    function select(name) {
+      for (const b of nav.children) b.setAttribute('aria-pressed',String(b.title===name));
+      page.innerHTML='<h3>'+(name==='Inicio'?'Personalizar':name)+'</h3>';
+      if (name==='Inicio') {
+        const hero=button(page,'Cambiar de estilo',()=>select('Estilos'));
+        hero.className='style-hero';
+        hero.innerHTML='<span>TU ESTILO ACTUAL<b>'+dots.children[current].ariaLabel+'</b>Cambiar de estilo →</span>';
+        hero.append(desktops[current].querySelector('img').cloneNode());
+        styles();
+        wallpaper();
+      } else if (name==='Estilos') styles();
+      else if (name==='Fondo y colores') wallpaper();
+      else {
+        page.append('Animación de apertura y cierre');
+        const row=grid(page);
+        for (const [label,value] of [['Zoom',true],['Sin animación',false]]) {
+          const b=button(row,label,()=>{motionEnabled=value;select('Ventanas');});
+          b.append(label);
+          b.setAttribute('aria-pressed',String(motionEnabled===value));
+        }
+        if (reducedMotion.matches) page.append('Tu navegador tiene activado el movimiento reducido.');
+      }
+      page.scrollTop=0;
+    }
+    for (const name of ['Inicio','Estilos','Fondo y colores','Ventanas']) button(nav,name,()=>select(name)).append(name);
+    select('Inicio');
   }
-
   function menu(show) {
-    launcher.hidden = !show;
+    if (show !== (!launcher.hidden && !launcher.inert)) transition(launcher,show);
     if (show) {
-      panel.hidden=true;
+      if (!panel.hidden && !panel.inert) transition(panel,false);
       search.value='';
       search.oninput();
     }
@@ -146,7 +294,7 @@
   function active() {
     let front;
     for (const win of windows.values()) {
-      if (!win.hidden && (!front || +win.style.zIndex > +front.style.zIndex)) front = win;
+      if (!win.hidden && !win.inert && (!front || +win.style.zIndex > +front.style.zIndex)) front = win;
     }
     return front;
   }
@@ -159,7 +307,7 @@
   }
   function focusWindow(win) {
     win.dataset.space=desk.dataset.space;
-    win.hidden = false;
+    if (win.hidden || win.inert) transition(win,true);
     win.style.zIndex = ++top;
     updateTasks();
   }
@@ -181,24 +329,57 @@
       win.style.top = 100*limit(e.clientY-r.top-drag.y,r.height-w.height)/r.height+'%';
     };
   }
+  // Match quantum-theme's KWin Effect-scale and Wayfire zoom duration.
+  let motionEnabled=true;
+  const effects = new WeakMap();
+  function transition(el,show,after) {
+    const previous = effects.get(el);
+    const from = previous ? getComputedStyle(el) : null;
+    const small = {transform:'scale(.333333)',opacity:0};
+    const normal = {transform:'scale(1)',opacity:1};
+    const start = from ? {transform:from.transform,opacity:from.opacity} : show ? small : normal;
+    previous?.cancel();
+    effects.delete(el);
+    el.inert = !show;
+    if (show) el.hidden=false;
+    function finish() {
+      effects.delete(el);
+      if (!show) el.hidden=true;
+      after?.();
+    }
+    if (!motionEnabled || desk.classList.contains('saving') || !el.animate || reducedMotion.matches || desk.hidden || el.hidden) return finish();
+    const effect=el.animate([start,show ? normal : small],{
+      duration:380, easing:show?'cubic-bezier(.18,.75,.23,1)':'cubic-bezier(.55,0,.85,.55)'
+    });
+    effects.set(el,effect);
+    effect.onfinish=()=>{if (effects.get(el)===effect) finish();};
+  }
+  function minimize(win) {
+    transition(win,false,updateTasks);
+    updateTasks();
+  }
   function closeApp(id) {
-    windows.get(id).remove();
+    const win=windows.get(id);
+    if (!win) return;
     windows.delete(id);
+    transition(win,false,()=>win.remove());
     updateTasks();
   }
   function openApp(id) {
     menu(false);
-    panel.hidden=true;
+    if (!panel.hidden && !panel.inert) transition(panel,false);
     let win = windows.get(id);
     if (!win) {
       win = document.createElement('article');
+      win.hidden=true;
+      win.dataset.app=id;
       win.setAttribute('aria-label',apps[id][0]);
       win.style.left = (6+windows.size*3)+'%';
       win.style.top = (3+windows.size*3)+'%';
       win.innerHTML = '<header><span></span></header><div class="app-body"></div>';
       const bar = win.firstChild;
       bar.firstChild.textContent = apps[id][0];
-      button(bar,'Minimizar',()=>{win.hidden=true;updateTasks();}).append('−');
+      button(bar,'Minimizar',()=>{minimize(win);}).append('−');
       const max = button(bar,'Maximizar',()=>{
         const full = win.classList.toggle('full');
         max.title = full ? 'Restaurar' : 'Maximizar';
@@ -214,14 +395,19 @@
       apps[id][3](win.lastChild);
     }
     focusWindow(win);
-    win.querySelector('textarea,input')?.focus({preventScroll:true});
+    if (id==='audio') syncProgress();
+    if (id==='settings' && win.dataset.theme!==String(current)) {
+      win.dataset.theme=String(current);
+      win.querySelector('.places button').click();
+    }
+    win.querySelector('textarea,input:not([type=range])')?.focus({preventScroll:true});
   }
   launcher.innerHTML = '<strong>QuantumBSD · Demo web</strong>';
   for (const id of Object.keys(apps)) {
     shortcut(launcher,id);
     const pin = button(tasks,apps[id][0],()=>{
       const win = windows.get(id);
-      if (win && win === active()) {win.hidden=true;updateTasks();}
+      if (win && win === active()) {minimize(win);}
       else openApp(id);
     },id);
     pin.dataset.app = id;
@@ -257,7 +443,7 @@
   const clock = bar.querySelector('time');
   const dateButton = button(bar,'Calendario',()=>togglePanel('calendar'));
   dateButton.append(clock);
-  const player = button(bar,'Música',()=>music.click());
+  const player = button(bar,'Música',()=>openApp('audio'));
   player.className = 'now-playing';
   bar.insertBefore(player,quick);
   function widget(name,label,action,html,parent=widgets) {
@@ -267,26 +453,42 @@
     return b;
   }
   function togglePanel(kind) {
-    const hide = !panel.hidden && panel.dataset.panel === kind;
+    const hide = !panel.hidden && !panel.inert && panel.dataset.panel === kind;
     menu(false);
-    panel.hidden = hide;
+    transition(panel,!hide);
     if (hide) return;
     panel.dataset.panel = kind;
     panel.replaceChildren();
     const title = document.createElement('strong');
     title.textContent = kind==='controls' ? 'Centro de control' : new Date().toLocaleDateString('es',{month:'long',year:'numeric'});
     panel.append(title);
-    widget('dismiss','Cerrar panel',()=>panel.hidden=true,'×',panel);
+    widget('dismiss','Cerrar panel',()=>transition(panel,false),'×',panel);
     if (kind === 'calendar') {
-      const month = document.createElement('div'), now = new Date();
-      month.className = 'month';
-      for (const day of 'LMXJVSD') month.append(Object.assign(document.createElement('b'),{textContent:day}));
-      const first = new Date(now.getFullYear(),now.getMonth(),1);
-      for (let i=0;i<(first.getDay()+6)%7;i++) month.append(document.createElement('i'));
-      for (let i=1;first.getMonth()===now.getMonth();first.setDate(++i)) {
-        month.append(Object.assign(document.createElement(i===now.getDate()?'mark':'span'),{textContent:i}));
+      const month=document.createElement('div'), now=new Date();
+      const cursor=new Date(now.getFullYear(),now.getMonth(),1);
+      month.className='month';
+      const navigation=document.createElement('div');
+      navigation.className='month-nav';
+      panel.append(navigation,month);
+      function paintMonth() {
+        title.textContent=cursor.toLocaleDateString('es',{month:'long',year:'numeric'});
+        month.replaceChildren();
+        for (const day of 'LMXJVSD') month.append(Object.assign(document.createElement('b'),{textContent:day}));
+        for (let i=0;i<(cursor.getDay()+6)%7;i++) month.append(document.createElement('i'));
+        const end=new Date(cursor.getFullYear(),cursor.getMonth()+1,0).getDate();
+        for (let day=1;day<=end;day++) {
+          const today=cursor.getMonth()===now.getMonth() && cursor.getFullYear()===now.getFullYear() && day===now.getDate();
+          month.append(Object.assign(document.createElement(today?'mark':'span'),{textContent:day}));
+        }
       }
-      panel.append(month);
+      for (const [label,offset] of [['Mes anterior',-1],['Hoy',0],['Mes siguiente',1]]) {
+        button(navigation,label,()=>{
+          if (offset) cursor.setMonth(cursor.getMonth()+offset);
+          else cursor.setFullYear(now.getFullYear(),now.getMonth(),1);
+          paintMonth();
+        }).append(offset<0?'‹':offset>0?'›':'Hoy');
+      }
+      paintMonth();
       widget('panel-note','Notas',()=>openApp('notes'),'✎ &nbsp; Notas',panel);
       return;
     }
@@ -336,14 +538,14 @@
   function winztum() {
     island();
     widget('aero-clock','Calendario',()=>togglePanel('calendar'),'<i></i><i></i>');
-    widget('sticky-note','Notas',()=>openApp('notes'),'✎ &nbsp; Notas');
+    widget('sticky-note','Notas',()=>openApp('notes'),'').textContent=note.slice(0,38)||'✎ Notas';
   }
   function materium() {
     widget('live-date','Calendario',()=>togglePanel('calendar'),'');
-    widget('ambient','Música',()=>music.click(),'<span class="track"></span><span class="song-name"></span>');
-    widget('atmosphere','Clima de muestra',()=>openApp('weather'),'ATMÓSFERA / LOCAL<b>24°　☀</b>Buenos Aires · Demo');
+    widget('ambient','Música',()=>openApp('audio'),'<span class="track"></span><span class="song-name"></span>');
+    widget('atmosphere','Clima de muestra',()=>openApp('weather'),'ATMÓSFERA / LOCAL<b>'+(fahrenheit?'75':'24')+'°　☀</b>Buenos Aires · Demo');
     widget('sun-clock','Calendario',()=>togglePanel('calendar'),'<i>☀</i><span class="live-time"></span>');
-    widget('inir-menu','Aplicaciones',()=>menu(launcher.hidden),'⠿');
+    widget('inir-menu','Aplicaciones',()=>menu(launcher.hidden || launcher.inert),'⠿');
   }
   function serpantium() {
     const dock=document.createElement('div');
@@ -364,14 +566,17 @@
       const b=widget('','Espacio '+i,()=>{
         desk.dataset.space=i;
         for (const item of spaces.children) item.setAttribute('aria-pressed',String(item===b));
-        for (const win of windows.values()) win.hidden=win.dataset.space!==String(i);
+        for (const win of windows.values()) {
+          if (win.dataset.space===String(i)) focusWindow(win);
+          else win.hidden=true;
+        }
         updateTasks();
       },String(i),spaces);
       b.setAttribute('aria-pressed',String(i===Number(desk.dataset.space)));
     }
-    widget('satellite radio','Música',()=>music.click(),'<span class="track"></span> <span class="song-name"></span>');
+    widget('satellite radio','Música',()=>openApp('audio'),'<span class="track"></span> <span class="song-name"></span>');
     widget('satellite telemetry','Centro de control',()=>togglePanel('controls'),'<span>◉ Audio</span><span>◖))</span><span>☷ Controles</span><span>☼</span>');
-    widget('orbit-menu','Aplicaciones',()=>menu(launcher.hidden),'✦ Aplicaciones');
+    widget('orbit-menu','Aplicaciones',()=>menu(launcher.hidden || launcher.inert),'✦ Aplicaciones');
   }
   const shells = [winztum,materium,serpantium,caelestial,lunarium];
   const papers = new Map();
@@ -394,7 +599,7 @@
       openApp('center');
       const centerWin=windows.get('center');
       centerWin.classList.remove('moved','full');
-      centerWin.lastChild.scrollTop=0;
+      centerWin.querySelector('.center-tabs button').click();
       const max=centerWin.querySelector('[data-action=max]');
       max.title='Maximizar';
       max.setAttribute('aria-label',max.title);
@@ -404,11 +609,11 @@
     launcher.scrollTop=0;
   }
   desk.addEventListener('shellchange',()=>{if (!desk.hidden) renderShell();});
-  menuButton.onclick = ()=>menu(launcher.hidden);
+  menuButton.onclick = ()=>menu(launcher.hidden || launcher.inert);
   desk.addEventListener('pointerdown',e=>{
     if (tray.contains(e.target)) return;
     if (!launcher.contains(e.target) && !menuButton.contains(e.target) && !e.target.closest('.inir-menu,.orbit-menu')) menu(false);
-    if (!panel.contains(e.target) && !e.target.closest('.system-tray,.telemetry,.island,.sun-clock,.live-date,.aero-clock,.cael-dash') && !dateButton.contains(e.target)) panel.hidden=true;
+    if (!panel.hidden && !panel.inert && !panel.contains(e.target) && !e.target.closest('.system-tray,.telemetry,.island,.sun-clock,.live-date,.aero-clock,.cael-dash') && !dateButton.contains(e.target)) transition(panel,false);
   });
   function enlarge(on) {
     if (on) {
@@ -436,7 +641,7 @@
     if (e.key !== 'Escape') return;
     e.preventDefault();
     e.stopPropagation();
-    if (!panel.hidden) panel.hidden=true;
+    if (!panel.hidden && !panel.inert) transition(panel,false);
     else if (!launcher.hidden) menu(false);
     else if (active()) closeApp([...windows].find(([,win])=>win===active())[0]);
     else if (expanded.open) enlarge(false);
