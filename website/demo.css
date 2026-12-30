@@ -444,3 +444,17 @@ body:has(#expanded[open]){overflow:hidden}
  #desk .desktop-context button{padding:.33em}
  #desk .shell-widgets .q-widget:not(.aero-clock){width:31%;padding:.6em}
 }
+#desk .city-search{display:flex;gap:.5em;margin:.5em 0}
+#desk .city-search input{min-width:0}
+#desk :is(.city-search,.pc-link,.cities) button{background:#fff2;padding:.55em .85em}
+#desk .cities button{width:100%;justify-content:flex-start;text-align:left;margin-bottom:.25em}
+#desk .weather-status:not(:empty),#desk .pc-link output{display:block;padding:.5em 0;color:var(--accent)}
+#desk .q-weather small,#desk .atmosphere small{display:block;max-width:13em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#desk .q-sysmon>b{color:var(--accent)}
+#desk .pc-link{margin:1em;padding:1em;background:#ffffff09;border-radius:1em}
+#desk .pc-link button{margin:.6em 0}
+#desk .pc-readings{display:grid;gap:.3em}
+#desk .pc-readings span{display:flex;justify-content:space-between}
+#desk .pc-readings i{height:.4em;border-radius:1em;background:linear-gradient(to right,var(--accent) var(--level),#fff2 var(--level))}
+#desk .pc-readings p{margin:.25em 0}
+#desk .weather-tools{flex-wrap:wrap}

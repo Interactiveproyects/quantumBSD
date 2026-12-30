@@ -1,6 +1,6 @@
 // DesktopIcons.qml and the Materium editor share one layout per demo shell.
 function desktopEditor({desk,widgets,button,openApp,windows,togglePanel,tick,syncTrack,
-                        temperature,hideWindows,showFiles,showSettings}) {
+                        hideWindows,showFiles,showSettings}) {
   const catalog = {
     clock:['Reloj','◷'], 'aero-clock':['Reloj de esfera','◴'], weather:['Clima','☀'],
     notes:['Notas','✎'], sysmon:['Uso del PC','▥'], music:['Música','♫']
@@ -37,11 +37,7 @@ function desktopEditor({desk,widgets,button,openApp,windows,togglePanel,tick,syn
     const html={
       clock:'<b class="live-time"></b><small>'+new Date().toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})+'</small>',
       'aero-clock':'<i></i><i></i>',
-      weather:'<span>☀</span><div><b>'+temperature()+'</b><br>Buenos Aires · Demo</div>',
-      sysmon:'<small>Uso del PC · Demo</small>'+['Procesador','Memoria','Disco'].map((name,i)=>{
-        const value=[13,40,91][i];
-        return '<span>'+name+' <b>'+value+' %</b></span><i style="--level:'+value+'%"></i>';
-      }).join(''),
+      weather:'',sysmon:'',
       music:'<span class="track"></span><span class="song-name"></span>'
     };
     if (type==='notes') {

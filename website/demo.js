@@ -9,14 +9,15 @@
   const menuButton = desk.querySelector('[data-action=menu]');
   const zoom = desk.querySelector('[data-action=expand]');
   const windows = new Map();
-  let note = '', top = 0, clockTimer;
+  let note = '', top = 0, clockTimer, pcTimer;
 
+  const live=liveData(desk);
   const apps = {
     center: ['Centro Quantum','#af92ff','M12 2 22 8v9l-10 5L2 17V8Z M2 8l10 6 10-6 M12 14v8',center],
     files: ['Archivos','#ffd46a','M2 6h8l2 2h10v12H2Z M2 11h20',files],
     notes: ['Notas','#9ee4ff','M5 3h14v18H5Z M8 8h8 M8 12h8 M8 16h5',notes],
     term: ['Terminal','#9eeabd','M2 4h20v16H2Z M6 9l3 3-3 3 M12 15h5',terminal],
-    weather: ['Clima','#91dbff','M5 17a4 4 0 0 1 0-8 6 6 0 0 1 12 1 4 4 0 1 1 1 7Z',weather],
+    weather: ['Clima','#91dbff','M5 17a4 4 0 0 1 0-8 6 6 0 0 1 12 1 4 4 0 1 1 1 7Z',live.weather],
     audio: ['Música','#c7b0ff','M9 17V5l11-2v12 M9 17a3 3 0 1 1-3-3h3 M20 15a3 3 0 1 1-3-3h3',audioPlayer],
     settings: ['Personalizar','#ff9dc6','M3 7h6m4 0h8M3 17h10m4 0h4 M9 4h4v6H9Z M13 14h4v6h-4Z',settings]
   };
@@ -35,7 +36,7 @@
     b.append(apps[id][0]);
     if (parent===launcher) {
       const detail=document.createElement('small');
-      detail.textContent={center:'Bienvenida y herramientas del sistema',files:'Capturas y documentos',notes:'Editor de texto',term:'Consola de demostración',weather:'Pronóstico de ejemplo',audio:'Reproductor de música',settings:'Escritorios y fondos'}[id];
+      detail.textContent={center:'Bienvenida y herramientas del sistema',files:'Capturas y documentos',notes:'Editor de texto',term:'Consola de demostración',weather:'Pronóstico local',audio:'Reproductor de música',settings:'Escritorios y fondos'}[id];
       b.append(detail);
     }
     return b;
@@ -52,7 +53,7 @@
     tabs.className='center-tabs';
     page.className='center-page';
     body.append(tabs,page);
-    const tips = {files:'Explorá las capturas de los cinco escritorios.',notes:'Escribí una nota durante esta sesión.',term:'Probá comandos en la terminal simulada.',settings:'Cambiá el aspecto del escritorio y las ventanas.',weather:'Consultá el pronóstico de ejemplo.',audio:'Controlá la música de la página.'};
+    const tips = {files:'Explorá las capturas de los cinco escritorios.',notes:'Escribí una nota durante esta sesión.',term:'Probá comandos en la terminal simulada.',settings:'Cambiá el aspecto del escritorio y las ventanas.',weather:'Consultá el pronóstico local.',audio:'Controlá la música de la página.'};
     function cards(ids) {
       const row=grid(page);
       for (const id of ids) {
@@ -78,6 +79,8 @@
       },
       'Sistema':()=>{
         page.innerHTML='<h3>QuantumBSD 2.9 Pulsar</h3><p>FreeBSD 15.1 · amd64</p><p>Estás en la demo web. La terminal simula los comandos y no modifica tu equipo.</p>';
+        live.system(page);
+        page.prepend(page.querySelector('.pc-link'));
         cards(['term']);
       },
       'Comunidad':()=>{page.innerHTML='<h3>Comunidad</h3><p><a href="https://sourceforge.net/projects/quantumbsd/" target="_blank" rel="noopener">QuantumBSD en SourceForge ↗</a></p><p><a href="https://github.com/Interactiveproyects/quantumBSD" target="_blank" rel="noopener">Proyecto en GitHub ↗</a></p>';},
@@ -93,42 +96,6 @@
       tab.append(name);
     }
     tabs.firstChild.click();
-  }
-  let fahrenheit=false;
-  // Forecast values from the original clima.py demo().
-  function weather(body) {
-    body.innerHTML='<div class="weather-tools"><b>☀ Clima</b><small>Demo · datos ficticios</small></div><div class="forecast"></div>';
-    const tools=body.firstChild, forecast=body.lastChild;
-    const units=['°C','°F'].map((unit,i)=>{
-      const b=button(tools,unit,()=>{fahrenheit=!!i;paint();});
-      b.append(unit);
-      return b;
-    });
-    const temperature=n=>(fahrenheit?Math.round(n*1.8+32):n)+'°';
-    function paint() {
-      units.forEach((b,i)=>b.setAttribute('aria-pressed',String(!!i===fahrenheit)));
-      forecast.innerHTML='<div class="conditions">Argentina<b>Buenos Aires</b><span>☀ '+temperature(24)+(fahrenheit?'F':'C')+'</span>Parcialmente nublado<br>Mín. '+temperature(17)+' · Máx. '+temperature(26)+'</div>'+
-        '<div class="metrics"><div>Sensación térmica<b>'+temperature(26)+'</b></div><div>Humedad<b>68 %</b></div><div>Viento<b>13 km/h</b></div><div>Prob. de lluvia<b>15 %</b></div></div>'+
-        '<div class="forecast-columns"><section><b>Próximas horas</b><div class="hourly"></div></section><section><b>Próximos 7 días</b><div class="daily"></div></section></div>';
-      const hourly=forecast.querySelector('.hourly');
-      [24,25,26,26,25,24,23,21,20,19,19,18].forEach((n,i)=>{
-        const item=document.createElement('div');
-        item.innerHTML=String((14+i)%24).padStart(2,'0')+':00<b>'+(i<6?'☀':'☾')+' '+temperature(n)+'</b>'+(i<5?5:15)+' %';
-        hourly.append(item);
-      });
-      const daily=forecast.querySelector('.daily');
-      [[17,26,15],[18,28,25],[19,27,65],[18,25,75],[17,26,25],[17,29,10],[19,30,5]].forEach(([lo,hi,rain],i)=>{
-        const day=new Date();
-        day.setDate(day.getDate()+i);
-        const item=document.createElement('div');
-        item.innerHTML='<span>'+(i?day.toLocaleDateString('es',{weekday:'short'}):'Hoy')+'</span>'+rain+'% '+temperature(lo)+'<meter min="0" max="15" value="'+(hi-lo)+'"></meter>'+temperature(hi);
-        daily.append(item);
-      });
-      const badge=widgets.querySelector('.atmosphere b');
-      for (const label of widgets.querySelectorAll('.q-weather b')) label.textContent=temperature(24);
-      if (badge) badge.textContent=temperature(24)+'　☀';
-    }
-    paint();
   }
   function audioPlayer(body) {
     body.innerHTML='<div class="album"></div><div class="transport"><small>QuantumBSD · Música de fondo</small><b>Lotus waters</b><input type="range" aria-label="Posición" min="0" step="0.1"><output></output><div class="play-controls"></div></div>';
@@ -435,6 +402,10 @@
     }
     focusWindow(win);
     if (id==='audio') syncProgress();
+    if (id==='weather') {
+      if (live.needsLocation()) live.locate();
+      return;
+    }
     if (id==='notes' && win.lastChild.dataset.document) {
       delete win.lastChild.dataset.document;
       notes(win.lastChild);
@@ -565,6 +536,7 @@
   }
   for (const event of ['play','pause']) lotus.addEventListener(event,syncTrack);
   function tick() {
+    live.refresh();
     const now = new Date();
     clock.textContent = now.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
     for (const item of widgets.querySelectorAll('.live-time')) item.textContent=clock.textContent;
@@ -585,7 +557,7 @@
   function materium() {
     widget('live-date','Calendario',()=>togglePanel('calendar'),'');
     widget('ambient','Música',()=>openApp('audio'),'<span class="track"></span><span class="song-name"></span>');
-    widget('atmosphere','Clima de muestra',()=>openApp('weather'),'ATMÓSFERA / LOCAL<b>'+(fahrenheit?'75':'24')+'°　☀</b>Buenos Aires · Demo');
+    widget('atmosphere','Clima local',()=>openApp('weather'),'');
     widget('sun-clock','Calendario',()=>togglePanel('calendar'),'<i>☀</i><span class="live-time"></span>');
     widget('inir-menu','Aplicaciones',()=>menu(launcher.hidden || launcher.inert),'⠿');
   }
@@ -624,7 +596,6 @@
   const papers = new Map();
   const editor=desktopEditor({
     desk,widgets,button,openApp,windows,togglePanel,tick,syncTrack,
-    temperature:()=>fahrenheit?'75°':'24°',
     hideWindows(){
       menu(false);
       panel.hidden=true;
@@ -701,6 +672,7 @@
     if (expanded.open) enlarge(false);
     menu(false);
     clearInterval(clockTimer);
+    clearInterval(pcTimer);
     desk.hidden=true;
     enter.hidden=false;
     enter.focus({preventScroll:true});
@@ -722,6 +694,12 @@
     desk.hidden=false;
     renderShell();
     clockTimer=setInterval(tick,10000);
+    pcTimer=setInterval(live.poll,3000);
+    if (live.needsLocation() && navigator.permissions && widgets.querySelector('.atmosphere:not([hidden]),.q-weather')) {
+      navigator.permissions.query({name:'geolocation'}).then(p=>{
+        if (p.state==='granted' && !desk.hidden && live.needsLocation()) live.locate();
+      }).catch(()=>{});
+    }
     desk.tabIndex=-1;
     desk.focus({preventScroll:true});
   };
