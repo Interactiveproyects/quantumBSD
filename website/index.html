@@ -48,11 +48,13 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="aero.css?v=liveglass">
+<link rel="stylesheet" href="aero.css?v=lagoon">
 <link rel="icon" type="image/png" href="assets/quantum.png">
 </head>
 <body>
-<div class="sky" aria-hidden="true"></div>
+<div class="sky" aria-hidden="true">
+  <video muted loop playsinline disablepictureinpicture tabindex="-1" hidden></video>
+</div>
 <div class="bubbles" aria-hidden="true"></div>
 <audio id="lotus" loop preload="none" src="assets/lotus.mp3"></audio>
 <header class="site-header"><div class="wrap nav"><a class="brand" href="#inicio" aria-label="Inicio"><img src="assets/quantum.png" alt="Quantum" width="56" height="56"></a><button id="music" aria-pressed="false"><svg aria-hidden="true"
@@ -280,6 +282,32 @@
 </main>
 <footer class="footer"><div class="wrap"><p>QuantumBSD · Telmo e Interactive Proyects · Proyecto basado en FreeBSD.</p><p><a href="https://github.com/Interactiveproyects/quantumBSD">Código fuente</a><a href="https://sourceforge.net/projects/quantumbsd/">SourceForge</a><a href="https://github.com/Interactiveproyects/quantumbsd-updates">Actualizaciones</a></p></div></footer>
 <script>
+const landscape = document.querySelector('.sky video');
+const portrait = matchMedia('(max-aspect-ratio: 4/5)');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+landscape.muted = true;
+landscape.onplaying = () => { landscape.hidden = false; };
+landscape.onerror = () => { landscape.hidden = true; };
+function updateLandscape() {
+  if (document.hidden || reducedMotion.matches) {
+    landscape.pause();
+    landscape.hidden = true;
+    return;
+  }
+  const source = portrait.matches ? 'assets/laguna-vertical.mp4' : 'assets/laguna.mp4';
+  if (landscape.getAttribute('src') !== source) {
+    landscape.hidden = true;
+    landscape.src = source;
+  }
+  landscape.play().catch(() => {
+    if (landscape.paused) landscape.hidden = true;
+  });
+}
+portrait.addEventListener('change', updateLandscape);
+reducedMotion.addEventListener('change', updateLandscape);
+document.addEventListener('visibilitychange', updateLandscape);
+updateLandscape();
+
 const desktops = [...document.querySelectorAll('.gallery figure')].slice(0, 5);
 const preview = document.querySelector('#preview');
 const dots = document.querySelector('.dots');
@@ -320,7 +348,7 @@ for (let i = 0; i < 26; i++) {
 }
 const lotus = document.querySelector('#lotus');
 const music = document.querySelector('#music');
-const videos = [...document.querySelectorAll('video')];
+const videos = [...document.querySelectorAll('.clips video')];
 let enabled = true;
 lotus.volume = 0.32;
 function updateMusic() {

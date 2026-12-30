@@ -2,8 +2,13 @@
 :root{color-scheme:light;scroll-behavior:smooth;scroll-padding-top:24px}
 body{margin:0;background:#0b8ccd;color:#063452;font:16px/1.55 "Segoe UI",system-ui,sans-serif}
 .sky,.bubbles{position:fixed;inset:0;pointer-events:none}
-:root{--scene:linear-gradient(#00367844,transparent 64%),url(assets/laguna.webp) var(--scene-x,50%) center/cover}
-.sky{z-index:-1;background:var(--scene)}
+:root{--lake:url(assets/laguna.webp);--shade:linear-gradient(#00367844,transparent 64%);
+ --scene:var(--shade),var(--lake) var(--scene-x,50%) center/cover}
+@media(max-aspect-ratio:4/5){:root{--lake:url(assets/laguna-vertical.webp)}}
+.sky video{height:100%;object-fit:cover;object-position:var(--scene-x,50%) center}
+.sky video[hidden]{display:block;opacity:0}
+.sky::after{content:"";position:absolute;inset:0;background:var(--shade)}
+.sky{z-index:-1;background:var(--lake) var(--scene-x,50%) center/cover}
 .bubbles{overflow:hidden;z-index:30}
 .bubbles i{position:absolute;top:0;aspect-ratio:1;border-radius:50%;border:1px solid #fff9;opacity:.56;
  background:radial-gradient(ellipse at 28% 19%,white 0 2%,transparent 11%),radial-gradient(circle at 55% 43%,transparent 52%,#fff7 66%,#00ade955 73%);
@@ -86,8 +91,8 @@ h1 span{color:#ef2424;font-weight:700;text-shadow:0 2px 1px #81111b,0 3px 12px #
 .card,.faq article{border-top:1px solid #79b6cc70;padding-top:20px}
 .card p,.faq p,.small{margin-top:10px}
 .faq{display:grid;gap:20px}
-.gallery img,video{border-radius:16px;box-shadow:0 5px 15px #00366029}
-video{aspect-ratio:16/10;background:#001829}
+.gallery img,.clips video{border-radius:16px;box-shadow:0 5px 15px #00366029}
+.clips video{aspect-ratio:16/10;background:#001829}
 figcaption{padding:14px 4px 0}
 .plain-list{padding-left:20px;margin:0}
 .download{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
