@@ -48,7 +48,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="aero.css?v=inline29">
+<link rel="stylesheet" href="aero.css?v=devices33">
 <link rel="icon" type="image/png" href="assets/quantum.png">
 </head>
 <body>
@@ -226,7 +226,15 @@
 >
   <path d="m15 18-6-6 6-6" />
 </svg></button>
-<div class="monitor"><img id="preview" src="assets/materium.jpg" width="1280" height="800" alt="Escritorio Materium con paneles y widgets" fetchpriority="high"><div class="chin"></div></div>
+<div class="equipment" data-model="monitor">
+  <div class="monitor">
+    <img id="preview" src="assets/materium.jpg" width="1280" height="800" alt="Escritorio Materium con paneles y widgets" fetchpriority="high" draggable="false">
+    <div class="chin"></div>
+  </div>
+  <div class="tower" aria-hidden="true"><i></i><i></i></div>
+  <div class="keyboard" aria-hidden="true"></div>
+  <div class="mini" aria-hidden="true"></div>
+</div>
 <button class="round" id="next" aria-label="Escritorio siguiente"><svg aria-hidden="true"
   class="lucide lucide-chevron-right"
   xmlns="http://www.w3.org/2000/svg"
@@ -242,7 +250,13 @@
   <path d="m9 18 6-6-6-6" />
 </svg></button>
 </div>
-<div class="selector"><span aria-live="polite" id="desktop-name">Materium</span><div class="dots"></div></div>
+<div class="selector"><span aria-live="polite" id="desktop-name">Materium</span><div class="dots" role="group" aria-label="Escritorio"></div></div>
+<div class="models" role="group" aria-label="Vista del equipo">
+  <button data-model="monitor" aria-pressed="true">Monitor</button>
+  <button data-model="pc" aria-pressed="false">PC</button>
+  <button data-model="laptop" aria-pressed="false">Laptop</button>
+  <button data-model="mini" aria-pressed="false">Mini PC</button>
+</div>
 </section>
 <div class="facts"><div><strong>FreeBSD 15.1</strong><span>Base del sistema</span></div><div><strong>amd64 / x86-64</strong><span>Arquitectura de PC</span></div><div><strong>Live e instalador</strong><span>ISO de 4,8 GiB · USB</span></div></div>
 <section class="section" id="videos">
@@ -269,11 +283,11 @@
 </div></section>
 <section id="escritorios" class="section"><h2>Un sistema, diferentes escritorios</h2><p class="section-intro">Las formas del shell permiten cambiar la apariencia al mismo tiempo que conservás las herramientas de QuantumBSD. Estas son capturas reales de versiones de desarrollo del proyecto.</p><div class="gallery">
 <figure><img src="assets/winztum-live.jpg" width="1280" height="800" loading="lazy" alt="Winztum compatible y Centro Quantum en el Live"><figcaption><strong>Winztum.</strong> Barra de tareas y menú Inicio orientados a usuarios de PC.</figcaption></figure>
-<figure><img src="assets/materium.jpg" loading="lazy" alt="Escritorio Materium con paneles y widgets"><figcaption><strong>Materium.</strong> Interfaz con paneles y widgets de vidrio.</figcaption></figure>
-<figure><img src="assets/serpantium.jpg" loading="lazy" alt="Centro de control del escritorio Serpantium"><figcaption><strong>Serpantium.</strong> Diseño adaptable con controles rápidos.</figcaption></figure>
-<figure><img src="assets/caelestial.jpg" loading="lazy" alt="Menú de aplicaciones en Caelestial"><figcaption><strong>Caelestial.</strong> Paneles flotantes, isla dinámica y accesos a aplicaciones.</figcaption></figure>
-<figure><img src="assets/lunarium.jpg" loading="lazy" alt="Interfaz de satélites orbitales de Lunarium en modo gráfico compatible"><figcaption><strong>Lunarium.</strong> Interfaz orbital con satélites y controles interactivos.</figcaption></figure>
-<figure><img src="assets/clima.jpg" loading="lazy" alt="Aplicación Clima de QuantumBSD"><figcaption><strong>Clima.</strong> Pronóstico y condiciones meteorológicas.</figcaption></figure>
+<figure><img src="assets/materium.jpg" width="1280" height="800" loading="lazy" alt="Escritorio Materium con paneles y widgets"><figcaption><strong>Materium.</strong> Interfaz con paneles y widgets de vidrio.</figcaption></figure>
+<figure><img src="assets/serpantium.jpg" width="1280" height="800" loading="lazy" alt="Centro de control del escritorio Serpantium"><figcaption><strong>Serpantium.</strong> Diseño adaptable con controles rápidos.</figcaption></figure>
+<figure><img src="assets/caelestial.jpg" width="1280" height="800" loading="lazy" alt="Menú de aplicaciones en Caelestial"><figcaption><strong>Caelestial.</strong> Paneles flotantes, isla dinámica y accesos a aplicaciones.</figcaption></figure>
+<figure><img src="assets/lunarium.jpg" width="1280" height="800" loading="lazy" alt="Interfaz de satélites orbitales de Lunarium en modo gráfico compatible"><figcaption><strong>Lunarium.</strong> Interfaz orbital con satélites y controles interactivos.</figcaption></figure>
+<figure><img src="assets/clima.jpg" width="900" height="563" loading="lazy" alt="Aplicación Clima de QuantumBSD"><figcaption><strong>Clima.</strong> Pronóstico y condiciones meteorológicas.</figcaption></figure>
 </div><p class="small">También se incluyen Nimbus, Aurora y opciones para combinar partes de distintos estilos.</p></section>
 <section id="requisitos" class="section"><h2>Requisitos recomendados</h2><div class="two"><div><ul class="plain-list"><li>Procesador x86-64 (amd64).</li><li>4 GB de RAM o más para una experiencia de escritorio.</li><li>25 GB de espacio libre como orientación para instalar el sistema y aplicaciones básicas.</li><li>Disco SSD o HDD y un pendrive de 8 GB o más para el medio Live.</li><li>Arranque UEFI o BIOS compatible.</li></ul></div><div class="card"><h3>Antes de instalar</h3><p>La compatibilidad de Wi-Fi, GPU y periféricos depende del hardware y de los controladores de FreeBSD. Probá el modo Live y revisá que tus dispositivos funcionen antes de instalar.</p></div></div></section>
 <section class="section"><h2>Preguntas frecuentes</h2><div class="faq">
@@ -294,7 +308,14 @@ let awaitingGesture = true;
 lotus.volume = 0.32;
 
 function renderMusic() {
-  const active = musicEnabled && !awaitingGesture;
+  const waitingForVideo = musicEnabled && videos.some(video => !video.paused);
+  const active = musicEnabled && !awaitingGesture && !lotus.paused;
+  if (waitingForVideo) {
+    music.querySelector('span').textContent = 'En espera';
+    music.setAttribute('aria-pressed', 'false');
+    music.setAttribute('aria-label', 'Desactivar la música al terminar el video');
+    return;
+  }
   music.querySelector('span').textContent = active ? 'Pausar' : 'Música';
   music.setAttribute('aria-pressed', String(active));
   music.setAttribute('aria-label', active ? 'Pausar música de fondo' : 'Activar música de fondo');
@@ -319,8 +340,11 @@ lotus.addEventListener('playing', () => {
   awaitingGesture = false;
   renderMusic();
 });
+lotus.addEventListener('pause', renderMusic);
+lotus.addEventListener('error', renderMusic);
 music.onclick = () => {
-  musicEnabled = awaitingGesture || !musicEnabled;
+  const playingClip = videos.some(video => !video.paused);
+  musicEnabled = !musicEnabled || (!playingClip && lotus.paused);
   updateMusic();
 };
 
@@ -347,6 +371,8 @@ for (const video of videos) {
   const play = player.querySelector('.play');
   const sound = player.querySelector('.sound');
   const seek = player.querySelector('input');
+  player.setAttribute('role', 'group');
+  player.setAttribute('aria-label', video.getAttribute('aria-label'));
   video.after(player);
   video.playsInline = true;
   video.controls = false;
@@ -364,24 +390,33 @@ for (const video of videos) {
     }
     video.play().catch(error => {
       if (error.name === 'AbortError') return;
-      video.controls = true;
-      player.hidden = true;
-      video.onclick = null;
+      fallbackControls();
     });
   }
+  function fallbackControls() {
+    video.pause();
+    video.controls = true;
+    player.hidden = true;
+    video.onclick = null;
+    updateMusic();
+  }
+  video.onerror = fallbackControls;
   video.onclick = play.onclick = togglePlayback;
   sound.onclick = () => {
     video.muted = !video.muted;
     syncControls();
   };
-  video.onloadedmetadata = () => {
-    seek.max = video.duration;
-    seek.disabled = !Number.isFinite(video.duration);
-  };
+  function syncDuration() {
+    seek.disabled = !Number.isFinite(video.duration) || video.duration <= 0;
+    if (!seek.disabled) seek.max = video.duration;
+  }
+  video.ondurationchange = syncDuration;
+  syncDuration();
   video.ontimeupdate = () => { seek.value = video.currentTime; };
   seek.oninput = () => { video.currentTime = Number(seek.value); };
   video.onvolumechange = syncControls;
   video.onplay = () => {
+    if (video.paused) return;
     syncControls();
     videos.forEach(other => { if (other !== video) other.pause(); });
     updateMusic();
@@ -437,6 +472,7 @@ reducedMotion.addEventListener('change', updateLandscape);
 document.addEventListener('visibilitychange', updateLandscape);
 updateLandscape();
 
+let swiped = false;
 const desktops = [...document.querySelectorAll('.gallery figure')].slice(0, 5);
 const preview = document.querySelector('#preview');
 const dots = document.querySelector('.dots');
@@ -452,18 +488,66 @@ function showDesktop(index) {
 desktops.forEach((figure, i) => {
   const dot = document.createElement('button');
   dot.ariaLabel = figure.querySelector('strong').textContent.replace('.', '');
-  dot.onclick = () => showDesktop(i);
+  dot.onclick = event => {
+    if (event.detail === 0 || !swiped) showDesktop(i);
+  };
   dots.append(dot);
 });
 showDesktop(current);
 document.querySelector('#prev').onclick = () => showDesktop(current - 1);
 document.querySelector('#next').onclick = () => showDesktop(current + 1);
-let touchStart;
-preview.addEventListener('touchstart', event => { touchStart = event.touches[0].clientX; }, {passive:true});
-preview.addEventListener('touchend', event => {
-  const delta = event.changedTouches[0].clientX - touchStart;
-  if (Math.abs(delta) > 48) showDesktop(current - Math.sign(delta));
+const equipment = document.querySelector('.equipment');
+const models = document.querySelector('.models');
+const choices = [...models.querySelectorAll('button')];
+function chooseModel(index) {
+  const selected = choices[(index + choices.length) % choices.length];
+  equipment.dataset.model = selected.dataset.model;
+  for (const button of choices) {
+    button.setAttribute('aria-pressed', String(button === selected));
+  }
+}
+choices.forEach((button, index) => {
+  button.onclick = event => {
+    if (event.detail === 0 || !swiped) chooseModel(index);
+  };
 });
+
+// Horizontal swipes on the screen change desktops. The bottom edge and
+// the control underneath switch the hardware while keeping the screen.
+let gesture;
+function startSwipe(event) {
+  if (!event.isPrimary || event.button !== 0) return;
+  swiped = false;
+  const bounds = preview.getBoundingClientRect();
+  gesture = {
+    id: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+    model: event.currentTarget !== equipment || event.clientY >= bounds.bottom - bounds.height * 0.2
+  };
+  event.target.setPointerCapture?.(event.pointerId);
+}
+function finishSwipe(event) {
+  if (!gesture || event.pointerId !== gesture.id) return;
+  const start = gesture;
+  gesture = null;
+  const dx = event.clientX - start.x;
+  const dy = event.clientY - start.y;
+  if (Math.abs(dx) < 32 || Math.abs(dx) < 1.4 * Math.abs(dy)) return;
+  swiped = true;
+  const step = -Math.sign(dx);
+  if (start.model) {
+    const index = choices.findIndex(button => button.dataset.model === equipment.dataset.model);
+    chooseModel(index + step);
+  } else {
+    showDesktop(current + step);
+  }
+}
+for (const surface of [equipment, models, document.querySelector('.selector')]) {
+  surface.addEventListener('pointerdown', startSwipe);
+  surface.addEventListener('pointerup', finishSwipe);
+  surface.addEventListener('pointercancel', () => { gesture = null; });
+}
 for (let i = 0; i < 26; i++) {
   const bubble = document.createElement('i');
   const period = 8 + i % 9 * 1.25;
@@ -486,8 +570,14 @@ showMenu(false);
 navigation.before(menu);
 menu.onclick = () => showMenu(menu.getAttribute('aria-expanded') !== 'true');
 navigation.onclick = () => showMenu(false);
+document.querySelector('.site-header').addEventListener('focusout', event => {
+  if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) showMenu(false);
+});
+const dockLayout = matchMedia('(max-width: 780px)');
+dockLayout.addEventListener('change', () => showMenu(false));
+document.querySelector('.brand').addEventListener('click', () => showMenu(false));
 document.addEventListener('click', event => {
-  if (!event.target.closest('.site-header')) showMenu(false);
+  if (menu.getAttribute('aria-expanded') === 'true' && !event.target.closest('.site-header')) showMenu(false);
 });
 function markSection() {
   for (const link of navigation.querySelectorAll('a')) {
