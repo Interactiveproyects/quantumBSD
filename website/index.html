@@ -56,7 +56,7 @@
   <video muted loop playsinline disablepictureinpicture tabindex="-1" hidden></video>
 </div>
 <div class="bubbles" aria-hidden="true"></div>
-<audio id="lotus" loop preload="none" src="assets/lotus.mp3"></audio>
+<audio id="lotus" autoplay loop preload="auto" src="assets/lotus.mp3"></audio>
 <header class="site-header"><div class="wrap nav"><a class="brand" href="#inicio" aria-label="Inicio"><img src="assets/quantum.png" alt="Quantum" width="56" height="56"></a><button id="music" aria-pressed="false"><svg aria-hidden="true"
   class="lucide lucide-music-2"
   xmlns="http://www.w3.org/2000/svg"
@@ -349,28 +349,50 @@ for (let i = 0; i < 26; i++) {
 const lotus = document.querySelector('#lotus');
 const music = document.querySelector('#music');
 const videos = [...document.querySelectorAll('.clips video')];
-let enabled = true;
+let musicEnabled = true;
+let awaitingGesture = true;
 lotus.volume = 0.32;
+
+function renderMusic() {
+  const active = musicEnabled && !awaitingGesture;
+  music.querySelector('span').textContent = active ? 'Pausar' : 'Música';
+  music.setAttribute('aria-pressed', String(active));
+  music.setAttribute('aria-label', active ? 'Pausar música de fondo' : 'Activar música de fondo');
+}
+
 function updateMusic() {
-  const busy = videos.some(video => !video.paused);
-  if (!enabled || busy) lotus.pause();
-  else lotus.play().catch(() => {
-    if (lotus.paused && !videos.some(video => !video.paused)) {
-      enabled = false;
+  if (!musicEnabled || videos.some(video => !video.paused)) {
+    lotus.autoplay = false;
+    lotus.pause();
+  } else {
+    lotus.play().catch(error => {
+      if (error.name === 'AbortError' || !lotus.paused) return;
+      awaitingGesture = true;
       renderMusic();
-    }
-  });
+    });
+  }
   renderMusic();
 }
-function renderMusic() {
-  music.querySelector('span').textContent = enabled ? 'Pausar' : 'Música';
-  music.setAttribute('aria-pressed', String(enabled));
-  music.setAttribute('aria-label', enabled ? 'Pausar música de fondo' : 'Activar música de fondo');
-}
+
+lotus.addEventListener('playing', () => {
+  awaitingGesture = false;
+  renderMusic();
+});
 music.onclick = () => {
-  enabled = !enabled;
+  musicEnabled = awaitingGesture || !musicEnabled;
   updateMusic();
 };
+
+// Retry blocked autoplay during a user gesture, respecting manual pauses.
+function startOnInteraction(event) {
+  if (!musicEnabled || !awaitingGesture || !event.isTrusted) return;
+  if (event.target.closest('#music, video')) return;
+  if (event.type === 'keydown' && (event.repeat || event.ctrlKey || event.metaKey || event.altKey)) return;
+  updateMusic();
+}
+for (const type of ['click', 'touchend', 'keydown']) {
+  document.addEventListener(type, startOnInteraction, { passive: true });
+}
 for (const video of videos) {
   video.onplay = () => {
     videos.forEach(other => { if (other !== video) other.pause(); });
