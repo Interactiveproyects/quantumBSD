@@ -48,12 +48,12 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="aero.css?v=shore29">
+<link rel="stylesheet" href="aero.css?v=inline29">
 <link rel="icon" type="image/png" href="assets/quantum.png">
 </head>
 <body>
 <div class="sky" aria-hidden="true">
-  <video muted loop playsinline disablepictureinpicture tabindex="-1" hidden></video>
+  <video muted loop playsinline webkit-playsinline disablepictureinpicture tabindex="-1" hidden></video>
 </div>
 <div class="bubbles" aria-hidden="true"></div>
 <audio id="lotus" autoplay loop preload="auto" src="assets/lotus.mp3"></audio>
@@ -243,14 +243,14 @@
 <div class="facts"><div><strong>FreeBSD 15.1</strong><span>Base del sistema</span></div><div><strong>amd64 / x86-64</strong><span>Arquitectura de PC</span></div><div><strong>Live e instalador</strong><span>ISO de 4,8 GiB · USB</span></div></div>
 <section class="section" id="videos">
 <h2>QuantumBSD en movimiento</h2>
-<p class="section-intro">Tocá reproducir para ver cada video con sonido. La música de fondo se pausa mientras lo ves.</p>
+<p class="section-intro">Tocá el video para reproducirlo acá. Podés activar el sonido antes o durante la reproducción. La música de fondo se pausa mientras lo ves.</p>
 <div class="two clips">
 <figure>
-<video controls playsinline preload="none" aria-label="Animación de ventanas" poster="assets/ventanas.jpg" src="assets/ventanas-aero.mp4"></video>
+<video controls muted playsinline webkit-playsinline preload="none" aria-label="Animación de ventanas" poster="assets/ventanas.jpg" src="assets/ventanas-aero.mp4"></video>
 <figcaption><strong>Abrir y cerrar ventanas</strong>El Centro Quantum se expande al abrirse y se contrae al cerrar.</figcaption>
 </figure>
 <figure>
-<video controls playsinline preload="none" aria-label="Bienvenida al primer inicio" poster="assets/bienvenida.jpg" src="assets/bienvenida-aero.mp4"></video>
+<video controls muted playsinline webkit-playsinline preload="none" aria-label="Bienvenida al primer inicio" poster="assets/bienvenida.jpg" src="assets/bienvenida-aero.mp4"></video>
 <figcaption><strong>Primer inicio</strong>Los primeros 35 segundos de la bienvenida después de instalar QuantumBSD.</figcaption>
 </figure>
 </div>
@@ -323,7 +323,7 @@ music.onclick = () => {
 // Retry blocked autoplay during a user gesture, respecting manual pauses.
 function startOnInteraction(event) {
   if (!musicEnabled || !awaitingGesture || !event.isTrusted) return;
-  if (event.target.closest('#music, video')) return;
+  if (event.target.closest('#music, video, .player')) return;
   if (event.type === 'pointerup' && event.button !== 0) return;
   if (event.type === 'keydown' && (event.repeat || event.ctrlKey || event.metaKey || event.altKey)) return;
   updateMusic();
@@ -331,12 +331,58 @@ function startOnInteraction(event) {
 for (const type of ['click', 'touchend', 'pointerup', 'keydown']) {
   document.addEventListener(type, startOnInteraction, { passive: true });
 }
+const controls = document.createElement('template');
+controls.innerHTML = `
+  <div class="player">
+    <button class="play" aria-label="Reproducir">▶</button>
+    <input type="range" aria-label="Posición en segundos" min="0" step="0.1" value="0" disabled>
+    <button class="sound" aria-pressed="false">Sin sonido</button>
+  </div>`;
 for (const video of videos) {
+  const player = controls.content.firstElementChild.cloneNode(true);
+  const play = player.querySelector('.play');
+  const sound = player.querySelector('.sound');
+  const seek = player.querySelector('input');
+  video.after(player);
+  video.playsInline = true;
+  video.controls = false;
+  video.muted = true;
+  function syncControls() {
+    play.textContent = video.paused ? '▶' : 'Ⅱ';
+    play.setAttribute('aria-label', video.paused ? 'Reproducir' : 'Pausar');
+    sound.textContent = video.muted ? 'Sin sonido' : 'Con sonido';
+    sound.setAttribute('aria-pressed', String(!video.muted));
+  }
+  function togglePlayback() {
+    if (!video.paused) {
+      video.pause();
+      return;
+    }
+    video.play().catch(error => {
+      if (error.name === 'AbortError') return;
+      video.controls = true;
+      player.hidden = true;
+      video.onclick = null;
+    });
+  }
+  video.onclick = play.onclick = togglePlayback;
+  sound.onclick = () => {
+    video.muted = !video.muted;
+    syncControls();
+  };
+  video.onloadedmetadata = () => {
+    seek.max = video.duration;
+    seek.disabled = !Number.isFinite(video.duration);
+  };
+  video.ontimeupdate = () => { seek.value = video.currentTime; };
+  seek.oninput = () => { video.currentTime = Number(seek.value); };
+  video.onvolumechange = syncControls;
   video.onplay = () => {
+    syncControls();
     videos.forEach(other => { if (other !== video) other.pause(); });
     updateMusic();
   };
-  video.onpause = updateMusic;
+  video.onpause = () => { syncControls(); updateMusic(); };
 }
 updateMusic();
 

@@ -92,7 +92,13 @@ h1 span{color:#ef2424;font-weight:700;text-shadow:0 2px 1px #81111b,0 3px 12px #
 .card p,.faq p,.small{margin-top:10px}
 .faq{display:grid;gap:20px}
 .gallery img,.clips video{border-radius:16px;box-shadow:0 5px 15px #00366029}
-.clips video{aspect-ratio:16/10;background:#001829}
+.clips video{aspect-ratio:16/10;background:#001829;cursor:pointer;touch-action:manipulation}
+.player:not([hidden]){display:flex;align-items:center;gap:10px;margin-top:10px}
+.player input{flex:1;min-width:0;height:38px;accent-color:#006ba2}
+.player button{border:1px solid #fffe;border-radius:24px;background:linear-gradient(#fff,#bdedff);height:44px;font-size:14px;font-weight:600}
+.player .play{width:44px}
+.player .sound{width:108px}
+.player .sound[aria-pressed=true]{color:white;background:#00638e}
 figcaption{padding:14px 4px 0}
 .plain-list{padding-left:20px;margin:0}
 .download{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
