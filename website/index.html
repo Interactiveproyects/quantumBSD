@@ -48,7 +48,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="aero.css?v=hinge34">
+<link rel="stylesheet" href="aero.css?v=open35">
 <link rel="icon" type="image/png" href="assets/quantum.png">
 </head>
 <body>
@@ -522,23 +522,20 @@ for (const keys of keyRows) {
 const lid = equipment.querySelector('.lid');
 let hingeAnimation;
 function animateHinge(model) {
-  const moving = hingeAnimation?.playState === 'running';
-  if (!moving && model !== 'laptop') return;
-  const initial = moving ? getComputedStyle(lid).transform : 'rotateX(0deg)';
+  const entering = model === 'laptop';
+  if (!entering && hingeAnimation?.playState !== 'running') return;
+  const start = entering ? 'rotateX(-102deg)' : getComputedStyle(lid).transform;
   hingeAnimation?.cancel();
   if (reducedMotion.matches || !lid.animate) return;
-
-  // Start at the current angle even when the previous movement is interrupted.
-  const frames = [{transform: initial, easing: 'ease-in-out'}];
-  if (model === 'laptop') {
-    frames.push(
-      {transform: 'rotateX(-102deg)', offset: .31},
-      {transform: 'rotateX(-102deg)', offset: .49, easing: 'cubic-bezier(.32,0,.15,1)'},
-      {transform: 'rotateX(2deg)', offset: .91, easing: 'ease-in-out'}
-    );
-  }
-  frames.push({transform: 'rotateX(0deg)'});
-  hingeAnimation = lid.animate(frames, {duration: model === 'laptop' ? 1800 : 450});
+  hingeAnimation = lid.animate(
+    [{transform: start}, {transform: 'rotateX(0deg)'}],
+    {
+      delay: entering ? 350 : 0,
+      duration: entering ? 950 : 450,
+      easing: 'cubic-bezier(.32,0,.15,1)',
+      fill: 'backwards'
+    }
+  );
 }
 reducedMotion.addEventListener('change', () => hingeAnimation?.cancel());
 function chooseModel(index) {

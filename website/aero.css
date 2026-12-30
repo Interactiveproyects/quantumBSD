@@ -203,6 +203,10 @@ h1 span{color:#ef2424;font-weight:700;text-shadow:0 2px 1px #81111b,0 3px 12px #
     transition-property:transform,opacity,width,height,inset,border-radius;
     transition-duration:680ms;transition-timing-function:cubic-bezier(.22,.72,.18,1)
   }
+  /* Assemble the closed laptop before the hinge begins to move. */
+  .equipment[data-model="laptop"] :is(.assembly,.chin,.keyboard,.base-edge,.case){
+    transition:none
+  }
   .tower{transition:opacity .3s ease}
   .equipment[data-model="pc"] .tower{transition-delay:.16s}
 }
